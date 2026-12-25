@@ -40,14 +40,6 @@
             color: var(--app-text) !important;
         }
 
-        /* テーマに依存しない固定グレー */
-        .input-checked-card {
-            background: #e2e8f0 !important;
-            border-color: #94a3b8 !important;
-            color: #1e293b !important;
-            opacity: 0.95;
-        }
-
         .theme-primary-bg {
             background-color: var(--app-c2) !important;
             color: #ffffff !important;
@@ -457,7 +449,9 @@
             { id: 'hComm', name: '📞 陽奈通信費' }
         ];
 
-        const ASSUMED_BONUS_PER_MONTH = 600000;
+        // 初期ボーナス基準（凌大35万 + 陽奈80万 = 115万）
+        const INITIAL_BONUS_FALLBACK = 350000 + 800000;
+        const BONUS_AVERAGE_COUNT = 4;
 
         let currentThemeId = 1;
         let currentEditingIndex = 0;
@@ -470,6 +464,7 @@
         let lastTargetIndex = 0;
         let lastAvgMonthlySaving = 0;
         let lastStartBalance = 0;
+        let lastBonusForecast = { amount: INITIAL_BONUS_FALLBACK, sourceLabel: `初期基準(¥${INITIAL_BONUS_FALLBACK.toLocaleString()})` };
         let graphZoomMode = 'detail'; // 'detail' | 'mid' | 'wide'
         let scrollRafId = null;
 
@@ -510,7 +505,6 @@
                         kenmin: 2000, rSub: 6500, rPocket: 30000, hPocket: 30000,
                         hHair: 15000, rComm: 0, hComm: 0
                     },
-                    checkedItems: {},
                     memo: ''
                 }
             ]
@@ -650,17 +644,7 @@
                 exp[cat.id] = el ? parseNum(el.value) : parseNum(m.expenses?.[cat.id]);
             });
 
-            const checked = {};
-            INCOME_ITEMS.forEach(item => {
-                const key = `inc_${item.key}`;
-                checked[key] = Boolean(m.checkedItems?.[key]);
-            });
-            appData.expenseCategories.forEach(cat => {
-                const key = `exp_${cat.id}`;
-                checked[key] = Boolean(m.checkedItems?.[key]);
-            });
-
-            return JSON.stringify({ month: monthVal, inc, exp, checked });
+            return JSON.stringify({ month: monthVal, inc, exp });
         }
 
         function syncSavedSnapshot() {
@@ -1168,7 +1152,6 @@
                                     ...m,
                                     rBonus: m.rBonus !== undefined ? parseNum(m.rBonus) : parseNum(m.bonus),
                                     hBonus: m.hBonus !== undefined ? parseNum(m.hBonus) : 0,
-                                    checkedItems: (m.checkedItems && typeof m.checkedItems === 'object') ? m.checkedItems : {},
                                     expenses: (m.expenses && typeof m.expenses === 'object') ? m.expenses : {}
                                 }));
                         }
@@ -1178,7 +1161,7 @@
             if (!appData.monthly || appData.monthly.length === 0) {
                 appData.monthly = [{
                     month: '2027-01', type: '想定', rIncome: 210000, hIncome: 170000, rBonus: 0, hBonus: 0, extraInc: 0,
-                    expenses: {}, checkedItems: {}, memo: ''
+                    expenses: {}, memo: ''
                 }];
             }
             appData.monthly.sort((a, b) => a.month.localeCompare(b.month));
@@ -1295,7 +1278,7 @@
             return (appData.events || []).filter(ev => ev.month === ymStr);
         }
 
-        /* ================= HOME SIMULATION (年月リスト・計算根拠・ギザギザ可視化) ================= */
+        /* ================= HOME SIMULATION (直近4回平均ボーナス＋初期基準115万) ================= */
         function saveHomeBalance() {
             const input = document.getElementById('home-current-balance-input');
             if (!input) return;
@@ -1315,9 +1298,40 @@
             return { avg: sum / targets.length, count: targets.length };
         }
 
-        function getAssumedBonusForMonth(ymStr) {
+        function getBonusForecastInfo(upToYM) {
+            const eligible = appData.monthly
+                .filter(m => !upToYM || m.month <= upToYM)
+                .map(m => parseNum(m.rBonus) + parseNum(m.hBonus))
+                .filter(v => v > 0);
+
+            const recent = eligible.slice(-BONUS_AVERAGE_COUNT);
+            const actualCount = recent.length;
+
+            if (actualCount === 0) {
+                return {
+                    amount: INITIAL_BONUS_FALLBACK,
+                    actualCount: 0,
+                    sourceLabel: `初期基準(¥${INITIAL_BONUS_FALLBACK.toLocaleString()})`
+                };
+            }
+
+            const missingCount = Math.max(0, BONUS_AVERAGE_COUNT - actualCount);
+            const total = recent.reduce((a, b) => a + b, 0) + INITIAL_BONUS_FALLBACK * missingCount;
+            const avg = total / BONUS_AVERAGE_COUNT;
+            const sourceLabel = missingCount > 0
+                ? `直近${actualCount}回+初期基準の${BONUS_AVERAGE_COUNT}回平均`
+                : `直近${BONUS_AVERAGE_COUNT}回平均`;
+
+            return {
+                amount: roundToHundred(avg),
+                actualCount,
+                sourceLabel
+            };
+        }
+
+        function getAssumedBonusForMonth(ymStr, bonusForecastAmount) {
             const monthNum = Number(ymStr.split('-')[1]);
-            return (monthNum === 6 || monthNum === 12) ? ASSUMED_BONUS_PER_MONTH : 0;
+            return (monthNum === 6 || monthNum === 12) ? bonusForecastAmount : 0;
         }
 
         function populateGraphJumpSelect(points, selectedIdx) {
@@ -1390,7 +1404,7 @@
                     計算根拠: 基準 ¥${baseRounded.toLocaleString()} ＋ 月次平均(¥${avgRounded.toLocaleString()}×${p.idx}カ月) ＋ ボーナス累計 ¥${p.cumBonus.toLocaleString()} − 予定支出累計 ¥${p.cumEvent.toLocaleString()}
                 </div>
                 <div class="text-[10px] ${evList.length > 0 ? 'text-rose-600' : 'opacity-65'}">
-                    この月の予定支出: ${evDetail}（ボーナス: ${p.bonus > 0 ? '+¥' + p.bonus.toLocaleString() : 'なし'}）
+                    この月の予定支出: ${evDetail}（ボーナス想定: ${p.bonus > 0 ? '+¥' + p.bonus.toLocaleString() : 'なし'} / ${lastBonusForecast.sourceLabel}）
                 </div>
             `;
         }
@@ -1418,10 +1432,13 @@
             lastAvgMonthlySaving = avgMonthlySaving;
             const avgRounded = roundToHundred(avgMonthlySaving);
 
+            const bonusForecast = getBonusForecastInfo(baseYM);
+            lastBonusForecast = bonusForecast;
+
             const avgEl = document.getElementById('home-avg-monthly-saving');
             const cntEl = document.getElementById('home-avg-sample-count');
             if (avgEl) avgEl.textContent = `¥${avgRounded.toLocaleString()}`;
-            if (cntEl) cntEl.textContent = `集計対象: ${sampleCount}ヶ月分`;
+            if (cntEl) cntEl.textContent = `集計対象: ${sampleCount}ヶ月分 / 賞与: ${bonusForecast.sourceLabel}`;
 
             const startBalance = parseNum(appData.homeBalance);
             lastStartBalance = startBalance;
@@ -1436,7 +1453,7 @@
                 let bonus = 0;
                 let eventExpense = 0;
                 if (i > 0) {
-                    bonus = getAssumedBonusForMonth(ym);
+                    bonus = getAssumedBonusForMonth(ym, bonusForecast.amount);
                     eventExpense = getEventExpenseForMonth(ym);
                     cumBonus += bonus;
                     cumEvent += eventExpense;
@@ -1608,7 +1625,7 @@
             }
         }
 
-        /* ================= MONTHLY INPUT ================= */
+        /* ================= MONTHLY INPUT (自動計算・チェックボックス廃止) ================= */
         function getPrevMonthRecord(currentMonthStr) {
             const [y, m] = currentMonthStr.split('-').map(Number);
             let prevY = y, prevM = m - 1;
@@ -1618,18 +1635,14 @@
         }
 
         function calcTotals(rec) {
-            if (!rec) return { totalInc: 0, totalExp: 0, checkedExp: 0, saving: 0 };
+            if (!rec) return { totalInc: 0, totalExp: 0, saving: 0 };
             const totalInc = parseNum(rec.rIncome) + parseNum(rec.hIncome) + parseNum(rec.rBonus) + parseNum(rec.hBonus) + parseNum(rec.extraInc);
             const coreInc = parseNum(rec.rIncome) + parseNum(rec.hIncome);
             let totalExp = 0;
-            let checkedExp = 0;
-            const checked = rec.checkedItems || {};
             appData.expenseCategories.forEach(cat => {
-                const val = parseNum(rec.expenses?.[cat.id]);
-                totalExp += val;
-                if (checked[`exp_${cat.id}`]) checkedExp += val;
+                totalExp += parseNum(rec.expenses?.[cat.id]);
             });
-            return { totalInc, totalExp, checkedExp, saving: coreInc - checkedExp };
+            return { totalInc, totalExp, saving: coreInc - totalExp };
         }
 
         function updateMonthSelector() {
@@ -1673,7 +1686,6 @@
                 hBonus: 0,
                 extraInc: 0,
                 expenses: newExpenses,
-                checkedItems: {},
                 memo: ''
             });
             currentEditingIndex = appData.monthly.length - 1;
@@ -1694,17 +1706,6 @@
             saveStorage();
             updateMonthSelector();
             renderMonthEditor();
-        }
-
-        function toggleCheckItem(itemKey, isChecked) {
-            const m = appData.monthly[currentEditingIndex];
-            if (!m) return;
-            if (!m.checkedItems) m.checkedItems = {};
-            m.checkedItems[itemKey] = isChecked;
-            const card = document.getElementById(`check-card-${itemKey}`);
-            if (card) card.classList.toggle('input-checked-card', isChecked);
-            refreshUnsavedBadge();
-            updateLiveSummaryAndDiffs();
         }
 
         function addExpenseCategory() {
@@ -1737,7 +1738,6 @@
             const m = appData.monthly[currentEditingIndex];
             if (!m) return;
             const prev = getPrevMonthRecord(m.month);
-            const checked = m.checkedItems || {};
 
             let totalInc = 0;
             INCOME_ITEMS.forEach(item => {
@@ -1754,18 +1754,16 @@
                 parseNum(document.getElementById('input-inc-hIncome')?.value);
 
             let totalExp = 0;
-            let checkedExp = 0;
             appData.expenseCategories.forEach(cat => {
                 const val = parseNum(document.getElementById(`input-exp-${cat.id}`)?.value);
                 totalExp += val;
-                if (checked[`exp_${cat.id}`]) checkedExp += val;
                 const diffEl = document.getElementById(`diff-exp-${cat.id}`);
                 if (diffEl) {
                     diffEl.innerHTML = prev ? formatDiffBadge(val - parseNum(prev.expenses?.[cat.id]), true) : formatDiffBadge(null);
                 }
             });
 
-            const saving = coreInc - checkedExp;
+            const saving = coreInc - totalExp;
             const prevTotals = prev ? calcTotals(prev) : null;
 
             const incRounded = roundToHundred(totalInc);
@@ -1820,7 +1818,6 @@
             const container = document.getElementById('month-editor-container');
             const m = appData.monthly[currentEditingIndex];
             if (!container || !m) return;
-            if (!m.checkedItems) m.checkedItems = {};
             if (!m.expenses) m.expenses = {};
 
             const prev = getPrevMonthRecord(m.month);
@@ -1832,17 +1829,12 @@
             const savRounded = roundToHundred(curTotals.saving);
 
             const incomeHtml = INCOME_ITEMS.map(item => {
-                const chkKey = `inc_${item.key}`;
-                const isChecked = Boolean(m.checkedItems[chkKey]);
                 const val = parseNum(m[item.key]);
                 const diffHtml = prev ? formatDiffBadge(val - parseNum(prev[item.key]), false) : formatDiffBadge(null);
                 return `
-                    <div id="check-card-${chkKey}" class="theme-card-sm p-2.5 rounded-xl border shadow-sm space-y-1 transition ${item.badgeClass} ${isChecked ? 'input-checked-card' : ''}">
+                    <div class="theme-card-sm p-2.5 rounded-xl border shadow-sm space-y-1 transition ${item.badgeClass}">
                         <div class="flex items-center justify-between gap-1.5">
-                            <label class="flex items-center gap-1.5 min-w-0 cursor-pointer">
-                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-3.5 h-3.5 accent-slate-700 cursor-pointer shrink-0">
-                                <span class="text-[11px] font-bold truncate">${item.label}</span>
-                            </label>
+                            <span class="text-[11px] font-bold truncate">${item.label}</span>
                             <input type="text" id="input-inc-${item.key}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
                                 onblur="formatInput(this); refreshUnsavedBadge(); updateLiveSummaryAndDiffs();"
@@ -1855,17 +1847,12 @@
             }).join('');
 
             const expensesHtml = appData.expenseCategories.map(cat => {
-                const chkKey = `exp_${cat.id}`;
-                const isChecked = Boolean(m.checkedItems[chkKey]);
                 const val = parseNum(m.expenses[cat.id]);
                 const diffHtml = prev ? formatDiffBadge(val - parseNum(prev.expenses?.[cat.id]), true) : formatDiffBadge(null);
                 return `
-                    <div id="check-card-${chkKey}" class="theme-card-sm p-2.5 rounded-xl border shadow-sm space-y-1 transition ${isChecked ? 'input-checked-card' : ''}">
+                    <div class="theme-card-sm p-2.5 rounded-xl border shadow-sm space-y-1 transition">
                         <div class="flex items-center justify-between gap-1.5">
-                            <label class="flex items-center gap-1.5 min-w-0 cursor-pointer">
-                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-3.5 h-3.5 accent-slate-700 cursor-pointer shrink-0">
-                                <span class="text-[11px] font-bold truncate">${cat.name}</span>
-                            </label>
+                            <span class="text-[11px] font-bold truncate">${cat.name}</span>
                             <input type="text" id="input-exp-${cat.id}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
                                 onblur="formatInput(this); refreshUnsavedBadge(); updateLiveSummaryAndDiffs();"
