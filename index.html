@@ -98,13 +98,13 @@
         </div>
     </header>
 
-    <!-- Bottom Navigation -->
+    <!-- Bottom Navigation (ホームを一番左に配置) -->
     <nav class="theme-card fixed bottom-0 left-0 right-0 z-50 border-t shadow-xl py-2 px-1 flex justify-around items-center backdrop-blur-md">
-        <button onclick="switchTab('input')" id="btn-tab-input" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition theme-primary-bg cursor-pointer text-[10px] font-bold shadow-sm">
-            <span class="text-base">📝</span> 毎月入力
-        </button>
-        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
+        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition theme-primary-bg cursor-pointer text-[10px] font-bold shadow-sm">
             <span class="text-base">🏠</span> ホーム
+        </button>
+        <button onclick="switchTab('input')" id="btn-tab-input" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
+            <span class="text-base">📝</span> 毎月入力
         </button>
         <button onclick="switchTab('charts')" id="btn-tab-charts" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
             <span class="text-base">📊</span> グラフ
@@ -123,8 +123,77 @@
     <!-- Main Content -->
     <main class="flex-grow max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
 
+        <!-- ================= TAB: HOME (FUTURE SIMULATION) ================= -->
+        <div id="tab-dashboard" class="space-y-6">
+            <div class="theme-card p-4 sm:p-6 rounded-3xl space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-current/15 gap-3">
+                    <div>
+                        <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text">将来貯金シミュレーション</h2>
+                        <p class="text-xs opacity-80 mt-0.5 font-medium">
+                            手入力の現在残高をスタートに、過去の「毎月入力」平均値＋ボーナス額で将来の貯金推移を予測します。
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-[11px] font-bold opacity-80 whitespace-nowrap">予測期間</label>
+                        <select id="forecast-horizon" onchange="renderHomeSimulation()" class="theme-card-sm rounded-xl px-3 py-2 text-xs font-bold cursor-pointer focus:outline-none">
+                            <option value="12">1年先（12ヶ月）</option>
+                            <option value="24" selected>2年先（24ヶ月）</option>
+                            <option value="36">3年先（36ヶ月）</option>
+                            <option value="60">5年先（60ヶ月）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 手入力の現在残高＆サマリー -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="theme-card-sm p-4 rounded-2xl border shadow-sm space-y-2">
+                        <label class="block text-[11px] font-bold opacity-80">現在残高（手入力）</label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="home-current-balance-input"
+                                onfocus="unformatInput(this)"
+                                onblur="formatInput(this)"
+                                class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold text-right focus:outline-none shadow-inner">
+                            <button onclick="saveHomeBalance()" class="theme-primary-bg px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap">
+                                保存
+                            </button>
+                        </div>
+                        <p id="home-balance-updated-at" class="text-[10px] opacity-65 font-medium">増減があったタイミングで手入力してください</p>
+                    </div>
+
+                    <div class="theme-card-sm p-4 rounded-2xl border text-center shadow-sm flex flex-col justify-center">
+                        <p class="text-[11px] font-bold opacity-80">過去データ平均（月次貯金ペース）</p>
+                        <p id="home-avg-monthly-saving" class="text-xl sm:text-2xl font-extrabold theme-primary-text mt-1">¥0</p>
+                        <p id="home-avg-sample-count" class="text-[10px] opacity-70 mt-0.5 font-medium">集計対象: 0ヶ月分</p>
+                    </div>
+
+                    <div class="theme-card-sm p-4 rounded-2xl border-2 text-center shadow-md flex flex-col justify-center">
+                        <p id="home-target-label" class="text-[11px] font-bold opacity-80">予測到達額</p>
+                        <p id="home-projected-end" class="text-xl sm:text-3xl font-extrabold theme-deep-text mt-1">¥0</p>
+                        <p id="home-projected-gain" class="text-[10px] text-emerald-600 font-bold mt-0.5">現在残高比: +¥0</p>
+                    </div>
+                </div>
+
+                <!-- 将来推移グラフ (SVG) -->
+                <div class="theme-card-sm p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">📈 貯金推移グラフ（Y: 貯金額 / X: 年月）</h3>
+                        <span id="home-graph-range-badge" class="text-[11px] font-bold opacity-75"></span>
+                    </div>
+                    <div class="w-full overflow-x-auto custom-scrollbar">
+                        <div id="home-projection-chart" class="min-w-[540px]"></div>
+                    </div>
+                </div>
+
+                <!-- マイルストーン一覧 -->
+                <div class="space-y-2">
+                    <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🗓️ 主な時点の予測（ボーナス反映）</h3>
+                    <div id="home-milestones" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                </div>
+            </div>
+        </div>
+
         <!-- ================= TAB: MONTHLY INPUT ================= -->
-        <div id="tab-input" class="space-y-6">
+        <div id="tab-input" class="hidden space-y-6">
             <div class="theme-card p-4 sm:p-6 rounded-3xl space-y-6">
                 <!-- Title & Month Controls -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-current/15 gap-3">
@@ -147,15 +216,7 @@
             </div>
         </div>
 
-        <!-- ================= TAB: PLACEHOLDERS (HOME / CHARTS / EVENTS / ACCOUNTS) ================= -->
-        <div id="tab-dashboard" class="hidden space-y-6">
-            <div class="theme-card p-8 rounded-3xl text-center space-y-2">
-                <div class="text-3xl">🏠</div>
-                <h2 class="font-bold text-lg theme-primary-text">ホーム（設計準備中）</h2>
-                <p class="text-xs opacity-80">「毎月入力」の構成が固まり次第、ここに表示する内容を一緒に組み立てましょう。</p>
-            </div>
-        </div>
-
+        <!-- ================= TAB: PLACEHOLDERS (CHARTS / EVENTS / ACCOUNTS) ================= -->
         <div id="tab-charts" class="hidden space-y-6">
             <div class="theme-card p-8 rounded-3xl text-center space-y-2">
                 <div class="text-3xl">📊</div>
@@ -287,10 +348,13 @@
 
         let currentThemeId = 1;
         let currentEditingIndex = 0;
-        let activeTabId = 'input';
+        let activeTabId = 'dashboard';
         let hasUnsavedChanges = false;
+        let lastDateKey = '';
 
         let appData = {
+            homeBalance: 0,
+            homeBalanceUpdatedAt: '',
             expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
             monthly: [
                 {
@@ -339,6 +403,29 @@
             input.value = formatNum(input.value);
         }
 
+        function getTodayKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function getCurrentYM() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function addMonthsYM(ymStr, offset) {
+            const [y, m] = ymStr.split('-').map(Number);
+            const total = (y * 12 + (m - 1)) + offset;
+            const ny = Math.floor(total / 12);
+            const nm = (total % 12) + 1;
+            return `${ny}-${String(nm).padStart(2, '0')}`;
+        }
+
+        function formatYMShort(ymStr) {
+            const [y, m] = ymStr.split('-').map(Number);
+            return `${y}/${m}`;
+        }
+
         function formatMonthPeriodLabel(ymStr) {
             if (!ymStr) return '';
             const [y, m] = ymStr.split('-').map(Number);
@@ -378,6 +465,20 @@
             el.textContent = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
         }
 
+        function scheduleMidnightDateWatcher() {
+            lastDateKey = getTodayKey();
+            setInterval(() => {
+                const key = getTodayKey();
+                if (key !== lastDateKey) {
+                    lastDateKey = key;
+                    updateHeaderDateBadge();
+                    setupDailyRandomTheme();
+                    initColorPickupUI();
+                    renderHomeSimulation();
+                }
+            }, 30000);
+        }
+
         function markUnsaved() {
             hasUnsavedChanges = true;
             const badge = document.getElementById('unsaved-badge');
@@ -407,7 +508,7 @@
 
         /* ================= THEME (PRESERVED) ================= */
         function setupDailyRandomTheme() {
-            const todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = getTodayKey();
             const savedDate = localStorage.getItem('theme_selected_date');
             const savedThemeId = localStorage.getItem('selected_theme_id');
 
@@ -447,7 +548,7 @@
 
         function selectColorTheme(themeId) {
             currentThemeId = Number(themeId);
-            const todayStr = new Date().toISOString().split('T')[0];
+            const todayStr = getTodayKey();
             localStorage.setItem('selected_theme_id', currentThemeId);
             localStorage.setItem('theme_selected_date', todayStr);
             updateSelectedThemeDisplay();
@@ -509,6 +610,8 @@
                 try {
                     const parsed = JSON.parse(saved);
                     if (parsed && typeof parsed === 'object') {
+                        appData.homeBalance = parseNum(parsed.homeBalance);
+                        appData.homeBalanceUpdatedAt = parsed.homeBalanceUpdatedAt || '';
                         if (Array.isArray(parsed.expenseCategories) && parsed.expenseCategories.length > 0) {
                             appData.expenseCategories = parsed.expenseCategories.map(cat => ({
                                 ...cat,
@@ -549,7 +652,7 @@
                 return;
             }
             activeTabId = tabId;
-            ['input', 'dashboard', 'charts', 'events', 'accounts', 'theme'].forEach(id => {
+            ['dashboard', 'input', 'charts', 'events', 'accounts', 'theme'].forEach(id => {
                 const tabEl = document.getElementById('tab-' + id);
                 const btnEl = document.getElementById('btn-tab-' + id);
                 if (tabEl) tabEl.classList.toggle('hidden', id !== tabId);
@@ -563,6 +666,203 @@
                     }
                 }
             });
+            if (tabId === 'dashboard') {
+                renderHomeSimulation();
+            }
+        }
+
+        /* ================= HOME SIMULATION ================= */
+        function saveHomeBalance() {
+            const input = document.getElementById('home-current-balance-input');
+            if (!input) return;
+            appData.homeBalance = parseNum(input.value);
+            const now = new Date();
+            appData.homeBalanceUpdatedAt = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} 更新`;
+            saveStorage();
+            renderHomeSimulation();
+            alert('現在残高を保存しました！');
+        }
+
+        function getAverageMonthlySaving(upToYM) {
+            const eligible = appData.monthly.filter(m => !upToYM || m.month <= upToYM);
+            const targets = eligible.length > 0 ? eligible : appData.monthly;
+            if (targets.length === 0) return { avg: 0, count: 0 };
+            const sum = targets.reduce((acc, rec) => acc + calcTotals(rec).saving, 0);
+            return { avg: sum / targets.length, count: targets.length };
+        }
+
+        function getBonusForMonth(ymStr) {
+            const exact = appData.monthly.find(m => m.month === ymStr);
+            if (exact) {
+                return parseNum(exact.rBonus) + parseNum(exact.hBonus);
+            }
+            const monthNum = Number(ymStr.split('-')[1]);
+            const sameMonthRecs = appData.monthly.filter(m => Number(m.month.split('-')[1]) === monthNum);
+            if (sameMonthRecs.length === 0) return 0;
+            const total = sameMonthRecs.reduce((acc, m) => acc + parseNum(m.rBonus) + parseNum(m.hBonus), 0);
+            return total / sameMonthRecs.length;
+        }
+
+        function renderHomeSimulation() {
+            const balanceInput = document.getElementById('home-current-balance-input');
+            if (balanceInput && document.activeElement !== balanceInput) {
+                balanceInput.value = formatNum(appData.homeBalance);
+            }
+            const updatedEl = document.getElementById('home-balance-updated-at');
+            if (updatedEl) {
+                updatedEl.textContent = appData.homeBalanceUpdatedAt
+                    ? `最終更新: ${appData.homeBalanceUpdatedAt}`
+                    : '増減があったタイミングで手入力してください';
+            }
+
+            const horizon = Number(document.getElementById('forecast-horizon')?.value || 24);
+            const baseYM = getCurrentYM();
+
+            // 過去データ全体の平均（基準月以前があればそれを優先、なければ全データ）
+            const { avg: avgMonthlySaving, count: sampleCount } = getAverageMonthlySaving(baseYM);
+            const avgRounded = roundToHundred(avgMonthlySaving);
+
+            const avgEl = document.getElementById('home-avg-monthly-saving');
+            const cntEl = document.getElementById('home-avg-sample-count');
+            if (avgEl) avgEl.textContent = `¥${avgRounded.toLocaleString()}`;
+            if (cntEl) cntEl.textContent = `集計対象: ${sampleCount}ヶ月分`;
+
+            const startBalance = parseNum(appData.homeBalance);
+            const points = [];
+            let runningBalance = startBalance;
+
+            for (let i = 0; i <= horizon; i++) {
+                const ym = addMonthsYM(baseYM, i);
+                if (i > 0) {
+                    const bonus = getBonusForMonth(ym);
+                    runningBalance += avgMonthlySaving + bonus;
+                }
+                points.push({
+                    ym,
+                    label: formatYMShort(ym),
+                    value: roundToHundred(runningBalance)
+                });
+            }
+
+            const lastPoint = points[points.length - 1];
+            const gain = lastPoint.value - roundToHundred(startBalance);
+
+            const targetLabelEl = document.getElementById('home-target-label');
+            const endEl = document.getElementById('home-projected-end');
+            const gainEl = document.getElementById('home-projected-gain');
+            const rangeBadgeEl = document.getElementById('home-graph-range-badge');
+
+            if (targetLabelEl) targetLabelEl.textContent = `${lastPoint.label} 予測残高`;
+            if (endEl) endEl.textContent = `¥${lastPoint.value.toLocaleString()}`;
+            if (gainEl) {
+                const sign = gain >= 0 ? '+' : '';
+                gainEl.textContent = `現在残高比: ${sign}¥${gain.toLocaleString()}`;
+                gainEl.className = `text-[10px] font-bold mt-0.5 ${gain >= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
+            }
+            if (rangeBadgeEl) {
+                rangeBadgeEl.textContent = `${points[0].label} 〜 ${lastPoint.label}`;
+            }
+
+            renderProjectionSVG(points);
+            renderMilestones(points, roundToHundred(startBalance));
+        }
+
+        function renderProjectionSVG(points) {
+            const container = document.getElementById('home-projection-chart');
+            if (!container || points.length === 0) return;
+
+            const width = 760;
+            const height = 270;
+            const padLeft = 74;
+            const padRight = 24;
+            const padTop = 22;
+            const padBottom = 42;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            const values = points.map(p => p.value);
+            let minV = Math.min(...values);
+            let maxV = Math.max(...values);
+            if (minV === maxV) {
+                minV -= 100000;
+                maxV += 100000;
+            }
+            const span = maxV - minV;
+
+            const getX = (idx) => padLeft + (idx / Math.max(1, points.length - 1)) * plotW;
+            const getY = (val) => padTop + (1 - (val - minV) / span) * plotH;
+
+            // Y軸グリッド
+            const ticks = 4;
+            let gridHtml = '';
+            for (let t = 0; t <= ticks; t++) {
+                const ratio = t / ticks;
+                const val = Math.round((minV + span * ratio) / 1000) * 1000;
+                const y = padTop + (1 - ratio) * plotH;
+                gridHtml += `
+                    <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4" />
+                    <text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569" font-weight="700">¥${(val / 10000).toFixed(0)}万</text>
+                `;
+            }
+
+            // X軸ラベル（間引き）
+            const step = Math.max(1, Math.ceil(points.length / 8));
+            let xLabelsHtml = '';
+            points.forEach((p, idx) => {
+                if (idx % step === 0 || idx === points.length - 1) {
+                    const x = getX(idx);
+                    xLabelsHtml += `
+                        <line x1="${x}" y1="${padTop + plotH}" x2="${x}" y2="${padTop + plotH + 5}" stroke="#64748b" />
+                        <text x="${x}" y="${height - 10}" text-anchor="middle" font-size="10" fill="#475569" font-weight="700">${p.label}</text>
+                    `;
+                }
+            });
+
+            const lineCoords = points.map((p, idx) => `${getX(idx).toFixed(1)},${getY(p.value).toFixed(1)}`).join(' ');
+            const areaCoords = `${padLeft},${padTop + plotH} ${lineCoords} ${padLeft + plotW},${padTop + plotH}`;
+
+            const dotsHtml = points.map((p, idx) => {
+                if (idx === 0 || idx === points.length - 1 || idx % step === 0) {
+                    return `<circle cx="${getX(idx).toFixed(1)}" cy="${getY(p.value).toFixed(1)}" r="3.5" fill="var(--app-c3)" stroke="#ffffff" stroke-width="1.5" />`;
+                }
+                return '';
+            }).join('');
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none">
+                    <defs>
+                        <linearGradient id="projAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="var(--app-c2)" stop-opacity="0.38" />
+                            <stop offset="100%" stop-color="var(--app-c2)" stop-opacity="0.02" />
+                        </linearGradient>
+                    </defs>
+                    ${gridHtml}
+                    <polygon points="${areaCoords}" fill="url(#projAreaGrad)" />
+                    <polyline fill="none" stroke="var(--app-c2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${lineCoords}" />
+                    ${dotsHtml}
+                    ${xLabelsHtml}
+                </svg>
+            `;
+        }
+
+        function renderMilestones(points, startBalance) {
+            const container = document.getElementById('home-milestones');
+            if (!container) return;
+            const indices = [0, Math.floor((points.length - 1) / 3), Math.floor(((points.length - 1) * 2) / 3), points.length - 1];
+            const uniqueIndices = [...new Set(indices)];
+
+            container.innerHTML = uniqueIndices.map(idx => {
+                const p = points[idx];
+                const diff = p.value - startBalance;
+                const sign = diff >= 0 ? '+' : '';
+                return `
+                    <div class="theme-card-sm p-3 rounded-xl border shadow-sm">
+                        <p class="text-[10px] font-bold opacity-70">${idx === 0 ? '現在（基準）' : p.label}</p>
+                        <p class="text-sm font-extrabold theme-deep-text mt-0.5">¥${p.value.toLocaleString()}</p>
+                        <p class="text-[10px] font-bold ${diff >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${sign}¥${diff.toLocaleString()}</p>
+                    </div>
+                `;
+            }).join('');
         }
 
         /* ================= MONTHLY INPUT ================= */
@@ -767,6 +1067,7 @@
             currentEditingIndex = appData.monthly.indexOf(m);
             updateMonthSelector();
             renderMonthEditor();
+            renderHomeSimulation();
             alert('🎉 保存しました！');
         }
 
@@ -897,12 +1198,14 @@
 
         window.onload = function() {
             updateHeaderDateBadge();
+            scheduleMidnightDateWatcher();
             setupDailyRandomTheme();
             initColorPickupUI();
             loadStorage();
             clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
+            renderHomeSimulation();
         };
     </script>
 </body>
