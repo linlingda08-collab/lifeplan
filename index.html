@@ -78,6 +78,17 @@
             border-radius: 9999px;
         }
 
+        .checkerboard-bg {
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+                linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+                linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+
         button, select, input, label {
             touch-action: manipulation;
         }
@@ -89,28 +100,28 @@
     <header class="theme-card sticky top-0 z-40 border-b shadow-md">
         <div class="max-w-5xl mx-auto px-4 py-2.5 flex justify-between items-center gap-2">
             <div class="flex items-center space-x-2.5">
-                <div class="h-9 w-9 rounded-xl theme-primary-bg flex items-center justify-center font-bold text-base shadow-md">
+                <div id="header-app-icon" class="h-9 w-9 rounded-xl theme-primary-bg flex items-center justify-center font-bold text-base shadow-md overflow-hidden shrink-0">
                     <span>🌰</span>
                 </div>
                 <h1 class="text-sm sm:text-base font-bold tracking-tight theme-primary-text whitespace-nowrap">ライフプラン</h1>
             </div>
-            <div id="header-date-badge" class="text-[11px] font-bold opacity-80 whitespace-nowrap"></div>
+            <div id="header-date-badge" class="theme-primary-bg px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold tracking-wide shadow-sm whitespace-nowrap"></div>
         </div>
     </header>
 
     <!-- Bottom Navigation (ホーム / 毎月入力 / 予定 / テーマ) -->
     <nav class="theme-card fixed bottom-0 left-0 right-0 z-50 border-t shadow-xl py-2 px-2 flex justify-around items-center backdrop-blur-md">
         <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition theme-primary-bg cursor-pointer text-[10px] font-bold shadow-sm">
-            <span class="text-base">🏠</span> ホーム
+            <span id="nav-icon-dashboard" class="text-base h-6 flex items-center justify-center">🏠</span> ホーム
         </button>
         <button onclick="switchTab('input')" id="btn-tab-input" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
-            <span class="text-base">📝</span> 毎月入力
+            <span id="nav-icon-input" class="text-base h-6 flex items-center justify-center">📝</span> 毎月入力
         </button>
         <button onclick="switchTab('events')" id="btn-tab-events" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
-            <span class="text-base">📅</span> 予定
+            <span id="nav-icon-events" class="text-base h-6 flex items-center justify-center">📅</span> 予定
         </button>
         <button onclick="switchTab('theme')" id="btn-tab-theme" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
-            <span class="text-base">🎨</span> テーマ
+            <span id="nav-icon-theme" class="text-base h-6 flex items-center justify-center">🎨</span> テーマ
         </button>
     </nav>
 
@@ -123,17 +134,14 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-current/15 gap-3">
                     <div>
                         <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text">将来貯金シミュレーション</h2>
-                        <p class="text-xs opacity-80 mt-0.5 font-medium">
-                            手入力の現在残高をスタートに、過去の「毎月入力」平均値・6/12月ボーナス・予定支出で推移を予測します。
-                        </p>
                     </div>
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <label class="text-[11px] font-bold opacity-80 whitespace-nowrap">予測期間</label>
-                        <input type="number" id="forecast-years" min="0" max="100" value="2"
-                            oninput="renderHomeSimulation()"
+                        <input type="number" id="forecast-years" min="0" max="73" value="2"
+                            oninput="renderHomeSimulation(true)"
                             class="w-16 bg-white text-slate-900 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-right focus:outline-none shadow-inner">
                         <span class="text-xs font-bold opacity-80">年</span>
-                        <select id="forecast-months" onchange="renderHomeSimulation()" class="theme-card-sm rounded-xl px-2.5 py-1.5 text-xs font-bold cursor-pointer focus:outline-none">
+                        <select id="forecast-months" onchange="renderHomeSimulation(true)" class="theme-card-sm rounded-xl px-2.5 py-1.5 text-xs font-bold cursor-pointer focus:outline-none">
                             <option value="0" selected>0</option>
                             <option value="1">1</option>
                             <option value="2">2</option>
@@ -180,14 +188,14 @@
                     </div>
                 </div>
 
-                <!-- 将来推移グラフ (SVG) -->
+                <!-- 将来推移グラフ (100歳まで横スクロール SVG) -->
                 <div class="theme-card-sm p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="font-bold text-xs sm:text-sm theme-primary-text">📈 貯金推移グラフ</h3>
                         <span id="home-graph-range-badge" class="text-[11px] font-bold opacity-75"></span>
                     </div>
-                    <div class="w-full overflow-x-auto custom-scrollbar">
-                        <div id="home-projection-chart" class="min-w-[540px]"></div>
+                    <div id="home-graph-scroll-container" class="w-full overflow-x-auto custom-scrollbar">
+                        <div id="home-projection-chart"></div>
                     </div>
                 </div>
             </div>
@@ -200,9 +208,6 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-current/15 gap-3">
                     <div>
                         <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text">毎月の収支シミュレーション</h2>
-                        <p class="text-xs opacity-80 mt-0.5 font-medium">
-                            数百円単位の切りのいい金額でOK。収入と支出の差し引きから、貯金に回りそうな目安を可視化します。
-                        </p>
                     </div>
                     <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
                         <select id="month-selector" onchange="switchMonth(this.value)" class="flex-grow sm:flex-initial theme-card-sm rounded-xl px-3.5 py-2.5 text-xs font-bold cursor-pointer focus:outline-none shadow-sm max-w-[280px] sm:max-w-[340px] truncate"></select>
@@ -222,9 +227,6 @@
             <div class="theme-card p-4 sm:p-6 rounded-3xl space-y-6">
                 <div class="border-b border-current/15 pb-3">
                     <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text">予定（支出としてグラフに反映）</h2>
-                    <p class="text-xs opacity-80 mt-0.5 font-medium">
-                        旅行・家電・冠婚葬祭などの予定を登録すると、該当する年月の支出としてホームの貯金推移グラフに反映されます。
-                    </p>
                 </div>
 
                 <!-- 予定追加フォーム -->
@@ -253,12 +255,11 @@
             </div>
         </div>
 
-        <!-- ================= TAB: THEME (PRESERVED) ================= -->
+        <!-- ================= TAB: THEME (PRESERVED + CUSTOM ICONS) ================= -->
         <div id="tab-theme" class="hidden space-y-6">
             <div class="theme-card p-4 sm:p-6 rounded-3xl max-w-2xl mx-auto space-y-6 shadow-xl">
                 <div class="border-b border-current/15 pb-3">
                     <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text whitespace-nowrap">カラーテーマ設定</h2>
-                    <p class="text-xs opacity-80 mt-0.5 font-medium">毎日ランダムでテーマが変わります。手動で変更するとその日は固定表示されます。</p>
                 </div>
 
                 <div class="theme-card-sm p-5 rounded-2xl border space-y-4 shadow-sm">
@@ -271,13 +272,69 @@
                         <div id="custom-select-dropdown" class="hidden absolute top-full left-0 right-0 mt-2 theme-card rounded-2xl border shadow-2xl max-h-72 overflow-y-auto custom-scrollbar z-50 p-1.5 space-y-1"></div>
                     </div>
                 </div>
+
+                <!-- カスタムアイコン設定（iPhone写真選択＋背景透過） -->
+                <div class="theme-card-sm p-5 rounded-2xl border space-y-4 shadow-sm">
+                    <div>
+                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🖼️ カスタムアイコン設定（背景透過対応）</h3>
+                        <p class="text-[11px] opacity-75 mt-0.5">写真を選ぶと透過調整画面が開きます。キャラクターだけ切り抜いて設定できます。</p>
+                    </div>
+                    <div id="custom-icons-list" class="space-y-2.5"></div>
+                    <input type="file" id="icon-file-input" accept="image/*" class="hidden" onchange="onIconFileSelected(event)">
+                </div>
             </div>
         </div>
 
     </main>
 
+    <!-- 背景透過モーダル -->
+    <div id="icon-transparent-modal" class="hidden fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="theme-card w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-current/15 pb-2.5">
+                <h3 id="modal-icon-title" class="font-bold text-sm theme-primary-text">背景透過の調整</h3>
+                <button onclick="closeIconModal()" class="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">✕ 閉じる</button>
+            </div>
+
+            <div class="space-y-2">
+                <p class="text-[11px] font-bold opacity-80">プレビュー（画像をタップするとその色を背景として透過）</p>
+                <div class="checkerboard-bg rounded-2xl border border-slate-300 p-3 flex items-center justify-center">
+                    <canvas id="icon-preview-canvas" width="200" height="200" onclick="pickBgColorFromCanvas(event)" class="w-44 h-44 rounded-xl cursor-crosshair object-contain"></canvas>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                    <label for="bg-tolerance-slider">透過しきい値（範囲の広さ）</label>
+                    <span id="bg-tolerance-value">38</span>
+                </div>
+                <input id="bg-tolerance-slider" type="range" min="5" max="120" value="38" oninput="reprocessIconCanvas()" class="w-full accent-teal-600 cursor-pointer">
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button onclick="autoDetectCornerBg()" class="theme-card-sm px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                    四隅から自動透過
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeIconModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-800 cursor-pointer">キャンセル</button>
+                    <button onclick="applyProcessedIcon()" class="theme-primary-bg px-4 py-2 rounded-xl text-xs font-bold shadow-md cursor-pointer">反映する</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         const STORAGE_KEY = 'lifeplan_master_persistent_storage_data_v1';
+        const AGE_CURRENT = 27;
+        const AGE_TARGET = 100;
+        const MAX_FORECAST_MONTHS = (AGE_TARGET - AGE_CURRENT) * 12; // 73年 = 876ヶ月
+
+        const ICON_TARGETS = [
+            { key: 'header', label: '左上アプリアイコン', defaultEmoji: '🌰' },
+            { key: 'dashboard', label: 'ホーム', defaultEmoji: '🏠' },
+            { key: 'input', label: '毎月入力', defaultEmoji: '📝' },
+            { key: 'events', label: '予定', defaultEmoji: '📅' },
+            { key: 'theme', label: 'テーマ', defaultEmoji: '🎨' }
+        ];
 
         const colorPickupDatabase = [
             { id: 1, name: "雨上がりのミントキャンディ配色", colors: ["#E0F2F1", "#4DB6AC", "#B2DFDB", "#FFBACD"] },
@@ -367,10 +424,16 @@
         let hasUnsavedChanges = false;
         let lastDateKey = '';
 
+        // 背景透過モーダル用
+        let activeIconTargetKey = null;
+        let sourceIconImageData = null; // { width, height, data: Uint8ClampedArray }
+        let selectedBgRgb = null; // { r, g, b }
+
         let appData = {
             homeBalance: 0,
             homeBalanceUpdatedAt: '',
             events: [],
+            customIcons: {},
             expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
             monthly: [
                 {
@@ -455,7 +518,7 @@
             const now = new Date();
             let y = Math.max(2027, now.getFullYear());
             let m = 1;
-            for (let i = 0; i < 120; i++) {
+            for (let i = 0; i < MAX_FORECAST_MONTHS + 12; i++) {
                 const val = `${y}-${String(m).padStart(2, '0')}`;
                 opts += `<option value="${val}" ${val === selectedVal ? 'selected' : ''}>${formatMonthPeriodLabel(val)}</option>`;
                 m++;
@@ -468,7 +531,7 @@
             const base = getCurrentYM();
             const startYM = base < '2027-01' ? '2027-01' : base;
             let opts = '';
-            for (let i = 0; i < 72; i++) {
+            for (let i = 0; i <= MAX_FORECAST_MONTHS; i++) {
                 const ym = addMonthsYM(startYM, i);
                 const [y, m] = ym.split('-');
                 opts += `<option value="${ym}" ${ym === selectedVal ? 'selected' : ''}>${y}年${Number(m)}月</option>`;
@@ -490,7 +553,8 @@
             const el = document.getElementById('header-date-badge');
             if (!el) return;
             const now = new Date();
-            el.textContent = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+            const days = ['日', '月', '火', '水', '木', '金', '土'];
+            el.textContent = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} (${days[now.getDay()]})`;
         }
 
         function scheduleMidnightDateWatcher() {
@@ -502,7 +566,7 @@
                     updateHeaderDateBadge();
                     setupDailyRandomTheme();
                     initColorPickupUI();
-                    renderHomeSimulation();
+                    renderHomeSimulation(false);
                 }
             }, 30000);
         }
@@ -623,6 +687,194 @@
             root.style.setProperty('--app-bg', `linear-gradient(135deg, ${c1} 0%, #ffffff 100%)`);
         }
 
+        /* ================= CUSTOM ICONS & BACKGROUND REMOVAL ================= */
+        function renderCustomIconsSettings() {
+            const listEl = document.getElementById('custom-icons-list');
+            if (!listEl) return;
+
+            listEl.innerHTML = ICON_TARGETS.map(target => {
+                const customUrl = appData.customIcons?.[target.key];
+                const previewHtml = customUrl
+                    ? `<img src="${customUrl}" alt="${target.label}" class="w-full h-full object-contain">`
+                    : `<span class="text-lg">${target.defaultEmoji}</span>`;
+                return `
+                    <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl border border-current/15 bg-white/70">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl checkerboard-bg border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+                                ${previewHtml}
+                            </div>
+                            <span class="text-xs font-bold truncate">${target.label}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="triggerIconUpload('${target.key}')" class="theme-primary-bg px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">
+                                写真を選択
+                            </button>
+                            ${customUrl ? `<button onclick="resetCustomIcon('${target.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/15 text-rose-600 cursor-pointer">戻す</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function applyCustomIconsToUI() {
+            ICON_TARGETS.forEach(target => {
+                const customUrl = appData.customIcons?.[target.key];
+                if (target.key === 'header') {
+                    const el = document.getElementById('header-app-icon');
+                    if (el) {
+                        el.innerHTML = customUrl
+                            ? `<img src="${customUrl}" alt="アプリアイコン" class="w-full h-full object-contain">`
+                            : `<span>${target.defaultEmoji}</span>`;
+                    }
+                } else {
+                    const el = document.getElementById(`nav-icon-${target.key}`);
+                    if (el) {
+                        el.innerHTML = customUrl
+                            ? `<img src="${customUrl}" alt="${target.label}" class="w-6 h-6 object-contain">`
+                            : target.defaultEmoji;
+                    }
+                }
+            });
+            renderCustomIconsSettings();
+        }
+
+        function triggerIconUpload(key) {
+            activeIconTargetKey = key;
+            const input = document.getElementById('icon-file-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function resetCustomIcon(key) {
+            if (!appData.customIcons) appData.customIcons = {};
+            delete appData.customIcons[key];
+            saveStorage();
+            applyCustomIconsToUI();
+        }
+
+        function onIconFileSelected(event) {
+            const file = event.target.files?.[0];
+            if (!file || !activeIconTargetKey) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const size = 200;
+                    const offCanvas = document.createElement('canvas');
+                    offCanvas.width = size;
+                    offCanvas.height = size;
+                    const ctx = offCanvas.getContext('2d');
+                    ctx.clearRect(0, 0, size, size);
+
+                    const scale = Math.min(size / img.width, size / img.height);
+                    const dw = img.width * scale;
+                    const dh = img.height * scale;
+                    const dx = (size - dw) / 2;
+                    const dy = (size - dh) / 2;
+                    ctx.drawImage(img, dx, dy, dw, dh);
+
+                    const imgData = ctx.getImageData(0, 0, size, size);
+                    sourceIconImageData = {
+                        width: size,
+                        height: size,
+                        data: new Uint8ClampedArray(imgData.data)
+                    };
+
+                    const targetMeta = ICON_TARGETS.find(t => t.key === activeIconTargetKey);
+                    const titleEl = document.getElementById('modal-icon-title');
+                    if (titleEl && targetMeta) titleEl.textContent = `${targetMeta.label} の背景透過`;
+
+                    document.getElementById('bg-tolerance-slider').value = 38;
+                    autoDetectCornerBg();
+                    document.getElementById('icon-transparent-modal').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function autoDetectCornerBg() {
+            if (!sourceIconImageData) return;
+            const { width, height, data } = sourceIconImageData;
+            const corners = [
+                0,
+                (width - 1) * 4,
+                (height - 1) * width * 4,
+                ((height - 1) * width + (width - 1)) * 4
+            ];
+            let r = 0, g = 0, b = 0;
+            corners.forEach(idx => {
+                r += data[idx];
+                g += data[idx + 1];
+                b += data[idx + 2];
+            });
+            selectedBgRgb = {
+                r: Math.round(r / corners.length),
+                g: Math.round(g / corners.length),
+                b: Math.round(b / corners.length)
+            };
+            reprocessIconCanvas();
+        }
+
+        function pickBgColorFromCanvas(event) {
+            if (!sourceIconImageData) return;
+            const canvas = document.getElementById('icon-preview-canvas');
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width);
+            const y = Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height);
+            const idx = (y * canvas.width + x) * 4;
+            const d = sourceIconImageData.data;
+            selectedBgRgb = { r: d[idx], g: d[idx + 1], b: d[idx + 2] };
+            reprocessIconCanvas();
+        }
+
+        function reprocessIconCanvas() {
+            if (!sourceIconImageData || !selectedBgRgb) return;
+            const canvas = document.getElementById('icon-preview-canvas');
+            const ctx = canvas.getContext('2d');
+            const tol = Number(document.getElementById('bg-tolerance-slider')?.value || 38);
+            document.getElementById('bg-tolerance-value').textContent = tol;
+
+            const { width, height, data } = sourceIconImageData;
+            const out = ctx.createImageData(width, height);
+            const od = out.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+                const dist = Math.hypot(r - selectedBgRgb.r, g - selectedBgRgb.g, b - selectedBgRgb.b);
+                if (dist <= tol) {
+                    od[i] = r; od[i + 1] = g; od[i + 2] = b; od[i + 3] = 0;
+                } else if (dist <= tol * 1.35) {
+                    const ratio = (dist - tol) / (tol * 0.35);
+                    od[i] = r; od[i + 1] = g; od[i + 2] = b; od[i + 3] = Math.round(a * ratio);
+                } else {
+                    od[i] = r; od[i + 1] = g; od[i + 2] = b; od[i + 3] = a;
+                }
+            }
+            ctx.putImageData(out, 0, 0);
+        }
+
+        function closeIconModal() {
+            document.getElementById('icon-transparent-modal').classList.add('hidden');
+            activeIconTargetKey = null;
+            sourceIconImageData = null;
+            selectedBgRgb = null;
+        }
+
+        function applyProcessedIcon() {
+            if (!activeIconTargetKey) return;
+            const canvas = document.getElementById('icon-preview-canvas');
+            const dataUrl = canvas.toDataURL('image/png');
+            if (!appData.customIcons) appData.customIcons = {};
+            appData.customIcons[activeIconTargetKey] = dataUrl;
+            saveStorage();
+            applyCustomIconsToUI();
+            closeIconModal();
+        }
+
         /* ================= STORAGE ================= */
         function migrateLabel(name) {
             if (!name) return name;
@@ -641,6 +893,7 @@
                         appData.homeBalance = parseNum(parsed.homeBalance);
                         appData.homeBalanceUpdatedAt = parsed.homeBalanceUpdatedAt || '';
                         appData.events = Array.isArray(parsed.events) ? parsed.events : [];
+                        appData.customIcons = (parsed.customIcons && typeof parsed.customIcons === 'object') ? parsed.customIcons : {};
                         if (Array.isArray(parsed.expenseCategories) && parsed.expenseCategories.length > 0) {
                             appData.expenseCategories = parsed.expenseCategories.map(cat => ({
                                 ...cat,
@@ -696,9 +949,11 @@
                 }
             });
             if (tabId === 'dashboard') {
-                renderHomeSimulation();
+                renderHomeSimulation(false);
             } else if (tabId === 'events') {
                 renderEventsTab();
+            } else if (tabId === 'theme') {
+                renderCustomIconsSettings();
             }
         }
 
@@ -757,14 +1012,14 @@
             document.getElementById('event-amount-input').value = '';
             saveStorage();
             renderEventsTab();
-            renderHomeSimulation();
+            renderHomeSimulation(false);
         }
 
         function deletePlannedEvent(id) {
             appData.events = (appData.events || []).filter(ev => ev.id !== id);
             saveStorage();
             renderEventsTab();
-            renderHomeSimulation();
+            renderHomeSimulation(false);
         }
 
         function getEventExpenseForMonth(ymStr) {
@@ -773,7 +1028,7 @@
                 .reduce((sum, ev) => sum + parseNum(ev.amount), 0);
         }
 
-        /* ================= HOME SIMULATION ================= */
+        /* ================= HOME SIMULATION (100歳までスクロール) ================= */
         function saveHomeBalance() {
             const input = document.getElementById('home-current-balance-input');
             if (!input) return;
@@ -781,7 +1036,7 @@
             const now = new Date();
             appData.homeBalanceUpdatedAt = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} 更新`;
             saveStorage();
-            renderHomeSimulation();
+            renderHomeSimulation(false);
             alert('現在残高を保存しました！');
         }
 
@@ -798,7 +1053,7 @@
             return (monthNum === 6 || monthNum === 12) ? ASSUMED_BONUS_PER_MONTH : 0;
         }
 
-        function renderHomeSimulation() {
+        function renderHomeSimulation(shouldScrollToTarget = false) {
             const balanceInput = document.getElementById('home-current-balance-input');
             if (balanceInput && document.activeElement !== balanceInput) {
                 balanceInput.value = formatNum(appData.homeBalance);
@@ -811,9 +1066,9 @@
             }
 
             const yearsRaw = parseNum(document.getElementById('forecast-years')?.value);
-            const years = Math.max(0, Math.floor(yearsRaw));
+            const years = Math.min(AGE_TARGET - AGE_CURRENT, Math.max(0, Math.floor(yearsRaw)));
             const months = Math.min(11, Math.max(0, parseNum(document.getElementById('forecast-months')?.value)));
-            const horizon = years * 12 + months;
+            const targetIndex = Math.min(MAX_FORECAST_MONTHS, years * 12 + months);
             const baseYM = getCurrentYM();
 
             const { avg: avgMonthlySaving, count: sampleCount } = getAverageMonthlySaving(baseYM);
@@ -828,52 +1083,59 @@
             const points = [];
             let runningBalance = startBalance;
 
-            for (let i = 0; i <= horizon; i++) {
+            // 27歳〜100歳（876ヶ月分）を全生成
+            for (let i = 0; i <= MAX_FORECAST_MONTHS; i++) {
                 const ym = addMonthsYM(baseYM, i);
                 if (i > 0) {
                     const bonus = getAssumedBonusForMonth(ym);
                     const eventExpense = getEventExpenseForMonth(ym);
                     runningBalance += avgMonthlySaving + bonus - eventExpense;
                 }
+                const age = AGE_CURRENT + Math.floor(i / 12);
                 points.push({
+                    idx: i,
                     ym,
+                    age,
                     label: formatYMShort(ym),
                     value: roundToHundred(runningBalance)
                 });
             }
 
+            const targetPoint = points[targetIndex];
             const lastPoint = points[points.length - 1];
-            const gain = lastPoint.value - roundToHundred(startBalance);
+            const gain = targetPoint.value - roundToHundred(startBalance);
 
             const targetLabelEl = document.getElementById('home-target-label');
             const endEl = document.getElementById('home-projected-end');
             const gainEl = document.getElementById('home-projected-gain');
             const rangeBadgeEl = document.getElementById('home-graph-range-badge');
 
-            if (targetLabelEl) targetLabelEl.textContent = `${lastPoint.label} 予測残高`;
-            if (endEl) endEl.textContent = `¥${lastPoint.value.toLocaleString()}`;
+            if (targetLabelEl) targetLabelEl.textContent = `${targetPoint.label}（${targetPoint.age}歳）予測残高`;
+            if (endEl) endEl.textContent = `¥${targetPoint.value.toLocaleString()}`;
             if (gainEl) {
                 const sign = gain >= 0 ? '+' : '';
                 gainEl.textContent = `現在残高比: ${sign}¥${gain.toLocaleString()}`;
                 gainEl.className = `text-[10px] font-bold mt-0.5 ${gain >= 0 ? 'text-emerald-600' : 'text-rose-500'}`;
             }
             if (rangeBadgeEl) {
-                rangeBadgeEl.textContent = `${points[0].label} 〜 ${lastPoint.label}`;
+                rangeBadgeEl.textContent = `${points[0].label}（${AGE_CURRENT}歳）〜 ${lastPoint.label}（${AGE_TARGET}歳）`;
             }
 
-            renderProjectionSVG(points);
+            renderProjectionSVG(points, targetIndex, shouldScrollToTarget);
         }
 
-        function renderProjectionSVG(points) {
+        function renderProjectionSVG(points, targetIndex, shouldScrollToTarget) {
             const container = document.getElementById('home-projection-chart');
+            const scrollEl = document.getElementById('home-graph-scroll-container');
             if (!container || points.length === 0) return;
 
-            const width = 760;
-            const height = 270;
+            const pxPerMonth = 14; // 876ヶ月 ≒ 12,264px の横スクロールグラフ
             const padLeft = 74;
-            const padRight = 24;
-            const padTop = 22;
-            const padBottom = 42;
+            const padRight = 48;
+            const width = padLeft + padRight + (points.length - 1) * pxPerMonth;
+            const height = 280;
+            const padTop = 24;
+            const padBottom = 46;
             const plotW = width - padLeft - padRight;
             const plotH = height - padTop - padBottom;
 
@@ -901,14 +1163,16 @@
                 `;
             }
 
-            const step = Math.max(1, Math.ceil(points.length / 8));
+            // 1年（12ヶ月）ごとにラベル表示
             let xLabelsHtml = '';
             points.forEach((p, idx) => {
-                if (idx % step === 0 || idx === points.length - 1) {
+                if (idx % 12 === 0 || idx === points.length - 1 || idx === targetIndex) {
                     const x = getX(idx);
+                    const isTarget = idx === targetIndex;
                     xLabelsHtml += `
-                        <line x1="${x}" y1="${padTop + plotH}" x2="${x}" y2="${padTop + plotH + 5}" stroke="#64748b" />
-                        <text x="${x}" y="${height - 10}" text-anchor="middle" font-size="10" fill="#475569" font-weight="700">${p.label}</text>
+                        <line x1="${x}" y1="${padTop + plotH}" x2="${x}" y2="${padTop + plotH + 5}" stroke="${isTarget ? 'var(--app-c3)' : '#64748b'}" />
+                        <text x="${x}" y="${height - 18}" text-anchor="middle" font-size="10" fill="${isTarget ? 'var(--app-c3)' : '#475569'}" font-weight="700">${p.label}</text>
+                        <text x="${x}" y="${height - 5}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="700">${p.age}歳</text>
                     `;
                 }
             });
@@ -916,15 +1180,17 @@
             const lineCoords = points.map((p, idx) => `${getX(idx).toFixed(1)},${getY(p.value).toFixed(1)}`).join(' ');
             const areaCoords = `${padLeft},${padTop + plotH} ${lineCoords} ${padLeft + plotW},${padTop + plotH}`;
 
-            const dotsHtml = points.map((p, idx) => {
-                if (idx === 0 || idx === points.length - 1 || idx % step === 0) {
-                    return `<circle cx="${getX(idx).toFixed(1)}" cy="${getY(p.value).toFixed(1)}" r="3.5" fill="var(--app-c3)" stroke="#ffffff" stroke-width="1.5" />`;
-                }
-                return '';
-            }).join('');
+            const targetPoint = points[targetIndex];
+            const tx = getX(targetIndex);
+            const ty = getY(targetPoint.value);
+
+            const targetMarkerHtml = `
+                <line x1="${tx}" y1="${padTop}" x2="${tx}" y2="${padTop + plotH}" stroke="var(--app-c3)" stroke-width="2" stroke-dasharray="5 4" />
+                <circle cx="${tx}" cy="${ty}" r="6" fill="var(--app-c3)" stroke="#ffffff" stroke-width="2" />
+            `;
 
             container.innerHTML = `
-                <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none">
+                <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="block select-none">
                     <defs>
                         <linearGradient id="projAreaGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="var(--app-c2)" stop-opacity="0.38" />
@@ -934,10 +1200,15 @@
                     ${gridHtml}
                     <polygon points="${areaCoords}" fill="url(#projAreaGrad)" />
                     <polyline fill="none" stroke="var(--app-c2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${lineCoords}" />
-                    ${dotsHtml}
+                    ${targetMarkerHtml}
                     ${xLabelsHtml}
                 </svg>
             `;
+
+            if (shouldScrollToTarget && scrollEl) {
+                const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.65);
+                scrollEl.scrollTo({ left: desiredLeft, behavior: 'smooth' });
+            }
         }
 
         /* ================= MONTHLY INPUT ================= */
@@ -1147,7 +1418,7 @@
             currentEditingIndex = appData.monthly.indexOf(m);
             updateMonthSelector();
             renderMonthEditor();
-            renderHomeSimulation();
+            renderHomeSimulation(false);
             alert('🎉 保存しました！');
         }
 
@@ -1282,11 +1553,12 @@
             setupDailyRandomTheme();
             initColorPickupUI();
             loadStorage();
+            applyCustomIconsToUI();
             clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
             renderEventsTab();
-            renderHomeSimulation();
+            renderHomeSimulation(false);
         };
     </script>
 </body>
