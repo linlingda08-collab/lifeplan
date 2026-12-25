@@ -22,7 +22,7 @@
             background: var(--app-bg) !important;
             color: var(--app-text) !important;
             min-height: 100vh;
-            padding-bottom: 85px;
+            padding-bottom: 98px;
             transition: background 0.3s ease;
         }
 
@@ -110,18 +110,22 @@
     </header>
 
     <!-- Bottom Navigation (ホーム / 毎月入力 / 予定 / テーマ) -->
-    <nav class="theme-card fixed bottom-0 left-0 right-0 z-50 border-t shadow-xl py-2 px-2 flex justify-around items-center backdrop-blur-md">
-        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition theme-primary-bg cursor-pointer text-[10px] font-bold shadow-sm">
-            <span id="nav-icon-dashboard" class="text-base h-6 flex items-center justify-center">🏠</span> ホーム
+    <nav class="theme-card fixed bottom-0 left-0 right-0 z-50 border-t shadow-xl py-2 px-1.5 flex justify-around items-center backdrop-blur-md">
+        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition theme-primary-bg cursor-pointer text-[10px] font-bold shadow-sm min-w-[68px]">
+            <span id="nav-icon-dashboard" class="w-10 h-10 flex items-center justify-center text-xl overflow-hidden">🏠</span>
+            <span class="mt-0.5 leading-tight">ホーム</span>
         </button>
-        <button onclick="switchTab('input')" id="btn-tab-input" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
-            <span id="nav-icon-input" class="text-base h-6 flex items-center justify-center">📝</span> 毎月入力
+        <button onclick="switchTab('input')" id="btn-tab-input" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium min-w-[68px]">
+            <span id="nav-icon-input" class="w-10 h-10 flex items-center justify-center text-xl overflow-hidden">📝</span>
+            <span class="mt-0.5 leading-tight">毎月入力</span>
         </button>
-        <button onclick="switchTab('events')" id="btn-tab-events" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
-            <span id="nav-icon-events" class="text-base h-6 flex items-center justify-center">📅</span> 予定
+        <button onclick="switchTab('events')" id="btn-tab-events" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium min-w-[68px]">
+            <span id="nav-icon-events" class="w-10 h-10 flex items-center justify-center text-xl overflow-hidden">📅</span>
+            <span class="mt-0.5 leading-tight">予定</span>
         </button>
-        <button onclick="switchTab('theme')" id="btn-tab-theme" class="flex flex-col items-center justify-center py-1.5 px-4 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
-            <span id="nav-icon-theme" class="text-base h-6 flex items-center justify-center">🎨</span> テーマ
+        <button onclick="switchTab('theme')" id="btn-tab-theme" class="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium min-w-[68px]">
+            <span id="nav-icon-theme" class="w-10 h-10 flex items-center justify-center text-xl overflow-hidden">🎨</span>
+            <span class="mt-0.5 leading-tight">テーマ</span>
         </button>
     </nav>
 
@@ -188,22 +192,30 @@
                     </div>
                 </div>
 
-                <!-- 将来推移グラフ (Y軸固定＋節目ジャンプ＋タップ詳細＋100歳まで横スクロール) -->
+                <!-- 将来推移グラフ (表示中エリア連動Y軸＋ズーム切替＋節目ジャンプ＋タップ詳細) -->
                 <div class="theme-card-sm p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="font-bold text-xs sm:text-sm theme-primary-text">📈 貯金推移グラフ</h3>
                         <span id="home-graph-range-badge" class="text-[11px] font-bold opacity-75"></span>
                     </div>
 
-                    <!-- 節目ジャンプボタン -->
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-[10px] font-bold opacity-70 mr-1">ジャンプ:</span>
-                        <button onclick="scrollGraphToAge(27)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">現在</button>
-                        <button onclick="scrollGraphToAge(30)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">30歳</button>
-                        <button onclick="scrollGraphToAge(40)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">40歳</button>
-                        <button onclick="scrollGraphToAge(50)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">50歳</button>
-                        <button onclick="scrollGraphToAge(65)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">65歳</button>
-                        <button onclick="scrollGraphToAge(100)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">100歳</button>
+                    <!-- ズーム切替＆節目ジャンプ -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[10px] font-bold opacity-70 mr-0.5">ジャンプ:</span>
+                            <button onclick="scrollGraphToAge(27)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">現在</button>
+                            <button onclick="scrollGraphToAge(30)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">30歳</button>
+                            <button onclick="scrollGraphToAge(40)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">40歳</button>
+                            <button onclick="scrollGraphToAge(50)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">50歳</button>
+                            <button onclick="scrollGraphToAge(65)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">65歳</button>
+                            <button onclick="scrollGraphToAge(100)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">100歳</button>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <span class="text-[10px] font-bold opacity-70 mr-0.5">拡大:</span>
+                            <button id="zoom-btn-detail" onclick="setGraphZoom('detail')" class="px-2 py-1 rounded-lg text-[10px] font-bold theme-primary-bg cursor-pointer">ギザギザ</button>
+                            <button id="zoom-btn-mid" onclick="setGraphZoom('mid')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">標準</button>
+                            <button id="zoom-btn-wide" onclick="setGraphZoom('wide')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">俯瞰</button>
+                        </div>
                     </div>
 
                     <!-- タップ詳細バー -->
@@ -213,8 +225,8 @@
 
                     <!-- 固定Y軸＋横スクロール本体 -->
                     <div class="relative flex w-full">
-                        <div id="home-graph-y-axis" class="shrink-0 w-[68px] bg-white/95 z-10 border-r border-slate-200"></div>
-                        <div id="home-graph-scroll-container" class="flex-1 overflow-x-auto custom-scrollbar">
+                        <div id="home-graph-y-axis" class="shrink-0 w-[72px] bg-white/95 z-10 border-r border-slate-200"></div>
+                        <div id="home-graph-scroll-container" onscroll="onGraphScroll()" class="flex-1 overflow-x-auto custom-scrollbar">
                             <div id="home-projection-chart"></div>
                         </div>
                     </div>
@@ -225,7 +237,6 @@
         <!-- ================= TAB: MONTHLY INPUT ================= -->
         <div id="tab-input" class="hidden space-y-6">
             <div class="theme-card p-4 sm:p-6 rounded-3xl space-y-6">
-                <!-- Title & Month Controls -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-current/15 gap-3">
                     <div>
                         <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text">毎月の収支シミュレーション</h2>
@@ -237,8 +248,6 @@
                         </button>
                     </div>
                 </div>
-
-                <!-- Dynamic Editor -->
                 <div id="month-editor-container" class="space-y-6"></div>
             </div>
         </div>
@@ -249,8 +258,6 @@
                 <div class="border-b border-current/15 pb-3">
                     <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text">予定（支出としてグラフに反映）</h2>
                 </div>
-
-                <!-- 予定追加フォーム -->
                 <div class="theme-card-sm p-4 rounded-2xl border shadow-sm grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                     <div class="sm:col-span-3">
                         <label class="block text-[11px] font-bold opacity-80 mb-1">年月</label>
@@ -270,8 +277,6 @@
                         </button>
                     </div>
                 </div>
-
-                <!-- 予定一覧 -->
                 <div id="events-list-container" class="space-y-2.5"></div>
             </div>
         </div>
@@ -282,7 +287,6 @@
                 <div class="border-b border-current/15 pb-3">
                     <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text whitespace-nowrap">カラーテーマ設定</h2>
                 </div>
-
                 <div class="theme-card-sm p-5 rounded-2xl border space-y-4 shadow-sm">
                     <label class="block font-bold text-xs opacity-90 whitespace-nowrap">🎨 カラーテーマの選択</label>
                     <div class="relative">
@@ -293,8 +297,6 @@
                         <div id="custom-select-dropdown" class="hidden absolute top-full left-0 right-0 mt-2 theme-card rounded-2xl border shadow-2xl max-h-72 overflow-y-auto custom-scrollbar z-50 p-1.5 space-y-1"></div>
                     </div>
                 </div>
-
-                <!-- カスタムアイコン設定（iPhone写真選択＋背景透過＋サイズ調整＋投げ縄削除） -->
                 <div class="theme-card-sm p-5 rounded-2xl border space-y-4 shadow-sm">
                     <div>
                         <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🖼️ カスタムアイコン設定（背景透過・サイズ調整対応）</h3>
@@ -314,8 +316,6 @@
                 <h3 id="modal-icon-title" class="font-bold text-sm theme-primary-text">アイコン編集</h3>
                 <button onclick="closeIconModal()" class="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">✕ 閉じる</button>
             </div>
-
-            <!-- モード切替 -->
             <div class="flex items-center gap-2">
                 <button id="mode-btn-color" onclick="setIconEditMode('color')" class="flex-1 py-1.5 rounded-xl text-[11px] font-bold theme-primary-bg cursor-pointer">
                     ① 色指定で透過
@@ -324,15 +324,12 @@
                     ② 囲って削除
                 </button>
             </div>
-
             <div class="space-y-1.5">
                 <p id="icon-edit-hint" class="text-[11px] font-bold opacity-80">画像をタップするとその色を背景として透過します</p>
                 <div class="checkerboard-bg rounded-2xl border border-slate-300 p-2 flex items-center justify-center">
                     <canvas id="icon-preview-canvas" width="200" height="200" class="w-48 h-48 rounded-xl cursor-crosshair touch-none"></canvas>
                 </div>
             </div>
-
-            <!-- 透過しきい値 -->
             <div class="space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-bold">
                     <label for="bg-tolerance-slider">透過しきい値（範囲の広さ）</label>
@@ -340,8 +337,6 @@
                 </div>
                 <input id="bg-tolerance-slider" type="range" min="5" max="120" value="38" oninput="reprocessIconCanvas()" class="w-full accent-teal-600 cursor-pointer">
             </div>
-
-            <!-- 大きさ（拡大・縮小） -->
             <div class="space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-bold">
                     <label for="icon-scale-slider">大きさ（拡大・縮小）</label>
@@ -349,7 +344,6 @@
                 </div>
                 <input id="icon-scale-slider" type="range" min="50" max="180" value="100" oninput="updateIconScaleValue(); reprocessIconCanvas();" class="w-full accent-teal-600 cursor-pointer">
             </div>
-
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div class="flex items-center gap-1.5">
                     <button onclick="autoDetectCornerBg()" class="theme-card-sm px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">
@@ -470,14 +464,22 @@
 
         // グラフ保持用
         let lastGraphPoints = [];
-        const GRAPH_PX_PER_MONTH = 14;
+        let lastTargetIndex = 0;
+        let graphZoomMode = 'detail'; // 'detail' | 'mid' | 'wide'
+        let scrollRafId = null;
+
+        function getGraphPxPerMonth() {
+            if (graphZoomMode === 'detail') return 42;
+            if (graphZoomMode === 'mid') return 22;
+            return 10;
+        }
 
         // 背景透過・サイズ調整・投げ縄削除モーダル用
         let activeIconTargetKey = null;
         let sourceIconImg = null;
         let selectedBgRgb = null;
-        let iconEditMode = 'color'; // 'color' | 'lasso'
-        let lassoHistory = []; // Array of array of points [{x,y},...]
+        let iconEditMode = 'color';
+        let lassoHistory = [];
         let isDrawingLasso = false;
         let currentLassoPath = [];
 
@@ -752,7 +754,7 @@
                 return `
                     <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl border border-current/15 bg-white/70">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl checkerboard-bg border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+                            <div class="w-11 h-11 rounded-xl checkerboard-bg border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
                                 ${previewHtml}
                             </div>
                             <span class="text-xs font-bold truncate">${target.label}</span>
@@ -782,7 +784,7 @@
                     const el = document.getElementById(`nav-icon-${target.key}`);
                     if (el) {
                         el.innerHTML = customUrl
-                            ? `<img src="${customUrl}" alt="${target.label}" class="w-6 h-6 object-contain">`
+                            ? `<img src="${customUrl}" alt="${target.label}" class="w-full h-full object-contain">`
                             : target.defaultEmoji;
                     }
                 }
@@ -993,7 +995,6 @@
                 ctx.putImageData(imgData, 0, 0);
             }
 
-            // 投げ縄で囲んだ範囲内を削除
             if (lassoHistory.length > 0) {
                 ctx.save();
                 ctx.globalCompositeOperation = 'destination-out';
@@ -1185,7 +1186,7 @@
                 .reduce((sum, ev) => sum + parseNum(ev.amount), 0);
         }
 
-        /* ================= HOME SIMULATION (固定Y軸・ジャンプ・タップ詳細) ================= */
+        /* ================= HOME SIMULATION (ギザギザ可視化・表示中エリア連動Y軸) ================= */
         function saveHomeBalance() {
             const input = document.getElementById('home-current-balance-input');
             if (!input) return;
@@ -1210,25 +1211,51 @@
             return (monthNum === 6 || monthNum === 12) ? ASSUMED_BONUS_PER_MONTH : 0;
         }
 
+        function setGraphZoom(mode) {
+            graphZoomMode = mode;
+            ['detail', 'mid', 'wide'].forEach(m => {
+                const btn = document.getElementById(`zoom-btn-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = 'px-2 py-1 rounded-lg text-[10px] font-bold theme-primary-bg cursor-pointer';
+                } else {
+                    btn.className = 'px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer';
+                }
+            });
+            renderProjectionSVG(lastGraphPoints, lastTargetIndex, true);
+        }
+
         function scrollGraphToAge(age) {
             const scrollEl = document.getElementById('home-graph-scroll-container');
             if (!scrollEl) return;
+            const pxPerMonth = getGraphPxPerMonth();
             const monthIdx = Math.max(0, Math.min(MAX_FORECAST_MONTHS, (age - AGE_CURRENT) * 12));
-            const tx = 16 + monthIdx * GRAPH_PX_PER_MONTH;
-            const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.35);
+            const tx = 20 + monthIdx * pxPerMonth;
+            const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.25);
             scrollEl.scrollTo({ left: desiredLeft, behavior: 'smooth' });
+        }
+
+        function onGraphScroll() {
+            if (scrollRafId) cancelAnimationFrame(scrollRafId);
+            scrollRafId = requestAnimationFrame(() => {
+                renderProjectionSVG(lastGraphPoints, lastTargetIndex, false);
+            });
         }
 
         function inspectGraphPoint(idx) {
             const p = lastGraphPoints[idx];
             const bar = document.getElementById('home-graph-inspect-bar');
             if (!p || !bar) return;
+            const bonusText = p.bonus > 0
+                ? `<span class="text-amber-600">ボーナス: +¥${p.bonus.toLocaleString()}</span>`
+                : '';
             const eventText = p.eventExpense > 0
                 ? `<span class="text-rose-500">予定支出: -¥${p.eventExpense.toLocaleString()}</span>`
                 : `<span class="opacity-60">予定支出: なし</span>`;
             bar.innerHTML = `
                 <span>${p.label}（${p.age}歳）</span>
                 <span class="theme-deep-text">予測残高: ¥${p.value.toLocaleString()}</span>
+                ${bonusText}
                 ${eventText}
             `;
         }
@@ -1249,6 +1276,7 @@
             const years = Math.min(AGE_TARGET - AGE_CURRENT, Math.max(0, Math.floor(yearsRaw)));
             const months = Math.min(11, Math.max(0, parseNum(document.getElementById('forecast-months')?.value)));
             const targetIndex = Math.min(MAX_FORECAST_MONTHS, years * 12 + months);
+            lastTargetIndex = targetIndex;
             const baseYM = getCurrentYM();
 
             const { avg: avgMonthlySaving, count: sampleCount } = getAverageMonthlySaving(baseYM);
@@ -1265,9 +1293,10 @@
 
             for (let i = 0; i <= MAX_FORECAST_MONTHS; i++) {
                 const ym = addMonthsYM(baseYM, i);
+                let bonus = 0;
                 let eventExpense = 0;
                 if (i > 0) {
-                    const bonus = getAssumedBonusForMonth(ym);
+                    bonus = getAssumedBonusForMonth(ym);
                     eventExpense = getEventExpenseForMonth(ym);
                     runningBalance += avgMonthlySaving + bonus - eventExpense;
                 }
@@ -1278,6 +1307,7 @@
                     age,
                     label: formatYMShort(ym),
                     value: roundToHundred(runningBalance),
+                    bonus,
                     eventExpense
                 });
             }
@@ -1311,65 +1341,80 @@
             const yAxisEl = document.getElementById('home-graph-y-axis');
             const container = document.getElementById('home-projection-chart');
             const scrollEl = document.getElementById('home-graph-scroll-container');
-            if (!container || !yAxisEl || points.length === 0) return;
+            if (!container || !yAxisEl || !scrollEl || points.length === 0) return;
 
-            const height = 280;
+            const pxPerMonth = getGraphPxPerMonth();
+            const height = 290;
             const padTop = 28;
             const padBottom = 46;
             const plotH = height - padTop - padBottom;
 
-            const values = points.map(p => p.value);
-            let minV = Math.min(...values);
-            let maxV = Math.max(...values);
-            if (minV === maxV) {
-                minV -= 100000;
-                maxV += 100000;
-            }
-            const span = maxV - minV;
-
-            const padLeft = 16;
-            const padRight = 48;
-            const width = padLeft + padRight + (points.length - 1) * GRAPH_PX_PER_MONTH;
+            const padLeft = 20;
+            const padRight = 56;
+            const width = padLeft + padRight + (points.length - 1) * pxPerMonth;
             const plotW = width - padLeft - padRight;
 
             const getX = (idx) => padLeft + (idx / Math.max(1, points.length - 1)) * plotW;
+
+            // 表示中エリアの最小・最大を計算してY軸を連動させる
+            const viewStart = scrollEl.scrollLeft;
+            const viewEnd = viewStart + scrollEl.clientWidth;
+            const startIdx = Math.max(0, Math.floor((viewStart - padLeft) / pxPerMonth) - 1);
+            const endIdx = Math.min(points.length - 1, Math.ceil((viewEnd - padLeft) / pxPerMonth) + 1);
+            const visibleSlice = points.slice(startIdx, endIdx + 1);
+            const visibleValues = visibleSlice.length > 0 ? visibleSlice.map(p => p.value) : points.map(p => p.value);
+
+            let minV = Math.min(...visibleValues);
+            let maxV = Math.max(...visibleValues);
+            if (minV === maxV) {
+                minV -= 200000;
+                maxV += 200000;
+            }
+            const padV = (maxV - minV) * 0.12;
+            minV -= padV;
+            maxV += padV;
+            const span = maxV - minV;
+
             const getY = (val) => padTop + (1 - (val - minV) / span) * plotH;
 
             // 固定Y軸
-            const ticks = 4;
+            const ticks = 5;
             let yAxisLabelsHtml = '';
             let gridHtml = '';
             for (let t = 0; t <= ticks; t++) {
                 const ratio = t / ticks;
                 const val = Math.round((minV + span * ratio) / 1000) * 1000;
                 const y = padTop + (1 - ratio) * plotH;
-                yAxisLabelsHtml += `<text x="62" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569" font-weight="700">¥${(val / 10000).toFixed(0)}万</text>`;
-                gridHtml += `<line x1="0" y1="${y}" x2="${width}" y2="${y}" stroke="rgba(148,163,184,0.3)" stroke-dasharray="4 4" />`;
+                yAxisLabelsHtml += `<text x="66" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569" font-weight="700">¥${(val / 10000).toFixed(0)}万</text>`;
+                gridHtml += `<line x1="0" y1="${y}" x2="${width}" y2="${y}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="4 4" />`;
             }
-            yAxisEl.innerHTML = `<svg width="68" height="${height}" viewBox="0 0 68 ${height}" class="block">${yAxisLabelsHtml}</svg>`;
+            yAxisEl.innerHTML = `<svg width="72" height="${height}" viewBox="0 0 72 ${height}" class="block">${yAxisLabelsHtml}</svg>`;
 
-            // 0円ライン強調（範囲内の場合）
             let zeroLineHtml = '';
             if (minV < 0 && maxV > 0) {
                 const zy = getY(0);
                 zeroLineHtml = `<line x1="0" y1="${zy}" x2="${width}" y2="${zy}" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="6 4" />`;
             }
 
+            const labelStep = graphZoomMode === 'detail' ? 3 : (graphZoomMode === 'mid' ? 6 : 12);
             let xLabelsHtml = '';
             let eventDotsHtml = '';
             points.forEach((p, idx) => {
                 const x = getX(idx);
-                if (idx % 12 === 0 || idx === points.length - 1 || idx === targetIndex) {
+                if (idx % labelStep === 0 || idx === points.length - 1 || idx === targetIndex) {
                     const isTarget = idx === targetIndex;
                     xLabelsHtml += `
                         <line x1="${x}" y1="${padTop + plotH}" x2="${x}" y2="${padTop + plotH + 5}" stroke="${isTarget ? 'var(--app-c3)' : '#64748b'}" />
-                        <text x="${x}" y="${height - 18}" text-anchor="middle" font-size="10" fill="${isTarget ? 'var(--app-c3)' : '#475569'}" font-weight="700">${p.label}</text>
-                        <text x="${x}" y="${height - 5}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="700">${p.age}歳</text>
+                        <text x="${x}" y="${height - 18}" text-anchor="middle" font-size="9.5" fill="${isTarget ? 'var(--app-c3)' : '#475569'}" font-weight="700">${p.label}</text>
+                        ${idx % 12 === 0 ? `<text x="${x}" y="${height - 5}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="700">${p.age}歳</text>` : ''}
                     `;
                 }
                 if (p.eventExpense > 0) {
                     const ey = getY(p.value);
-                    eventDotsHtml += `<circle cx="${x}" cy="${ey}" r="4.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5" />`;
+                    eventDotsHtml += `<circle cx="${x}" cy="${ey}" r="5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5" />`;
+                } else if (p.bonus > 0 && graphZoomMode !== 'wide') {
+                    const by = getY(p.value);
+                    eventDotsHtml += `<circle cx="${x}" cy="${by}" r="3.5" fill="#d97706" stroke="#ffffff" stroke-width="1.2" />`;
                 }
             });
 
@@ -1390,14 +1435,14 @@
                 <svg id="home-main-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="block select-none cursor-pointer">
                     <defs>
                         <linearGradient id="projAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="var(--app-c2)" stop-opacity="0.28" />
+                            <stop offset="0%" stop-color="var(--app-c2)" stop-opacity="0.25" />
                             <stop offset="100%" stop-color="var(--app-c2)" stop-opacity="0.02" />
                         </linearGradient>
                     </defs>
                     ${gridHtml}
                     ${zeroLineHtml}
                     <polygon points="${areaCoords}" fill="url(#projAreaGrad)" />
-                    <polyline fill="none" stroke="var(--app-c2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${lineCoords}" />
+                    <polyline fill="none" stroke="var(--app-c2)" stroke-width="2.8" stroke-linejoin="miter" points="${lineCoords}" />
                     ${eventDotsHtml}
                     ${targetMarkerHtml}
                     ${xLabelsHtml}
@@ -1409,13 +1454,13 @@
                 svg.addEventListener('click', (e) => {
                     const rect = svg.getBoundingClientRect();
                     const x = e.clientX - rect.left;
-                    const idx = Math.max(0, Math.min(points.length - 1, Math.round((x - padLeft) / GRAPH_PX_PER_MONTH)));
+                    const idx = Math.max(0, Math.min(points.length - 1, Math.round((x - padLeft) / pxPerMonth)));
                     inspectGraphPoint(idx);
                 });
             }
 
-            if (shouldScrollToTarget && scrollEl) {
-                const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.5);
+            if (shouldScrollToTarget) {
+                const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.45);
                 scrollEl.scrollTo({ left: desiredLeft, behavior: 'smooth' });
             }
         }
@@ -1693,7 +1738,6 @@
             }).join('');
 
             container.innerHTML = `
-                <!-- 年月・削除 -->
                 <div class="theme-card-sm p-3.5 rounded-2xl flex flex-col sm:flex-row justify-between items-stretch sm:items-end gap-3 border shadow-sm">
                     <div class="flex-grow max-w-md">
                         <label class="block text-[11px] font-bold opacity-80 mb-1">年月</label>
@@ -1704,7 +1748,6 @@
                     <button onclick="deleteCurrentMonth()" class="bg-rose-500/20 text-rose-600 hover:bg-rose-500/30 text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer whitespace-nowrap">この月を削除</button>
                 </div>
 
-                <!-- 貯金見込みサマリー（百円単位表示） -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="theme-card-sm p-4 rounded-2xl border text-center shadow-sm">
                         <p class="text-[11px] font-bold opacity-80">収入合計</p>
@@ -1723,7 +1766,6 @@
                     </div>
                 </div>
 
-                <!-- 収入セクション -->
                 <div class="space-y-2">
                     <h3 class="font-bold text-xs sm:text-sm theme-primary-text">💵 収入</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -1731,7 +1773,6 @@
                     </div>
                 </div>
 
-                <!-- 支出セクション -->
                 <div class="space-y-2">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-current/15 pb-2">
                         <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🛍️ 支出</h3>
@@ -1746,7 +1787,6 @@
                     </div>
                 </div>
 
-                <!-- 保存ボタン -->
                 <div class="pt-4 border-t border-current/15 flex items-center justify-between gap-3">
                     <span id="unsaved-badge" class="hidden text-xs font-bold text-amber-600">※ 未保存の変更があります</span>
                     <button onclick="saveCurrentMonth()" class="ml-auto theme-primary-bg px-6 py-3 rounded-2xl text-xs font-bold shadow-xl transition cursor-pointer hover:scale-105 min-h-[44px] whitespace-nowrap">
