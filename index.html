@@ -4,21 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <title>ライフプラン</title>
-    <link rel="apple-touch-icon" href="icon.png">
-    <link rel="icon" href="icon.png">
-    <meta name="apple-mobile-web-app-title" content="ライフプラン">
-    <meta name="application-name" content="ライフプラン">
-    <!-- Tailwind CSS v4 -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- QRCode Generator Library -->
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-    <!-- jsQR Library for Camera Scanning -->
-    <script src="https://cdn.jsdelivr.net/npm/jsQR@1.4.0/dist/jsQR.js"></script>
-    <!-- PeerJS for WebRTC Direct P2P Sync -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
     <style id="dynamic-theme-style">
         :root {
@@ -29,7 +15,6 @@
             --app-bg: linear-gradient(135deg, var(--app-c1) 0%, #ffffff 100%);
             --app-text: #1a202c;
             --app-card-bg: rgba(255, 255, 255, 0.92);
-            --app-card-border: var(--app-c2);
         }
 
         body {
@@ -41,12 +26,6 @@
             transition: background 0.3s ease;
         }
 
-        .tab-content-area {
-            background-size: cover;
-            background-position: center;
-            border-radius: 1.5rem;
-        }
-
         .theme-card {
             background: var(--app-card-bg) !important;
             border: 2px solid var(--app-c2) !important;
@@ -56,13 +35,13 @@
         }
 
         .theme-card-sm {
-            background: rgba(255, 255, 255, 0.85) !important;
+            background: rgba(255, 255, 255, 0.88) !important;
             border: 1.5px solid var(--app-c2) !important;
             color: var(--app-text) !important;
         }
 
         .input-checked-card {
-            background: rgba(16, 185, 129, 0.12) !important;
+            background: rgba(16, 185, 129, 0.14) !important;
             opacity: 0.78;
         }
 
@@ -87,17 +66,6 @@
             color: var(--app-c3) !important;
         }
 
-        .theme-accent-text {
-            color: var(--app-c4) !important;
-        }
-
-        .theme-badge-tone {
-            background-color: var(--app-c3);
-            color: #ffffff;
-            word-break: normal !important;
-            overflow-wrap: break-word !important;
-        }
-
         .custom-scrollbar::-webkit-scrollbar {
             height: 6px;
             width: 6px;
@@ -105,61 +73,35 @@
         .custom-scrollbar::-webkit-scrollbar-thumb {
             background-color: var(--app-c2);
             border-radius: 9999px;
-            opacity: 0.7;
         }
 
         button, select, input, label {
             touch-action: manipulation;
         }
-
-        input:disabled, select:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-            background-color: rgba(148, 163, 184, 0.18) !important;
-        }
-
-        @media print {
-            .no-print { display: none !important; }
-            body { background: #ffffff !important; color: #000000 !important; padding-bottom: 0 !important; }
-            .print-container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
-            .a4-print-target { width: 100% !important; border: none !important; box-shadow: none !important; background: #ffffff !important; }
-        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
 
-    <!-- Header / Top Bar -->
-    <header class="no-print theme-card sticky top-0 z-40 transition-all border-b shadow-md">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex justify-between items-center gap-2">
+    <!-- Header -->
+    <header class="theme-card sticky top-0 z-40 border-b shadow-md">
+        <div class="max-w-5xl mx-auto px-4 py-2.5 flex justify-between items-center gap-2">
             <div class="flex items-center space-x-2.5">
-                <div onclick="promptHeaderIcon()" id="header-icon-box" class="h-9 w-9 rounded-xl theme-primary-bg flex items-center justify-center font-bold text-base shadow-md cursor-pointer hover:scale-105 transition overflow-hidden bg-cover bg-center" title="タップしてアイコン変更">
-                    <span id="header-icon-text">🌰</span>
+                <div class="h-9 w-9 rounded-xl theme-primary-bg flex items-center justify-center font-bold text-base shadow-md">
+                    <span>🌰</span>
                 </div>
-                <div>
-                    <h1 class="text-sm font-bold tracking-tight leading-tight theme-primary-text whitespace-nowrap">ライフプラン</h1>
-                </div>
+                <h1 class="text-sm sm:text-base font-bold tracking-tight theme-primary-text whitespace-nowrap">ライフプラン</h1>
             </div>
-            <input type="file" id="header-icon-file-input" accept="image/*" onchange="changeHeaderIconImage(event)" class="hidden">
-
-            <div class="flex items-center space-x-2">
-                <label class="theme-card-sm px-3 py-2 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer hover:opacity-90 whitespace-nowrap" title="現在のタブの背景画像を変更">
-                    <span>🖼️</span> <span class="hidden sm:inline">背景変更</span>
-                    <input type="file" id="tab-bg-file-input" accept="image/*" onchange="changeTabBackground(event)" class="hidden">
-                </label>
-                <button onclick="openSyncModal()" class="theme-primary-bg px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="ダイレクトP2P同期">
-                    <span>📱</span> <span>データ同期</span>
-                </button>
-            </div>
+            <div id="header-date-badge" class="text-[11px] font-bold opacity-80 whitespace-nowrap"></div>
         </div>
     </header>
 
-    <!-- Bottom Navigation Bar -->
-    <nav class="no-print theme-card fixed bottom-0 left-0 right-0 z-50 border-t shadow-xl py-2 px-1 flex justify-around items-center backdrop-blur-md">
-        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition theme-primary-bg cursor-pointer text-[10px] font-bold shadow-sm">
-            <span class="text-base">🏠</span> ホーム
-        </button>
-        <button onclick="switchTab('input')" id="btn-tab-input" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
+    <!-- Bottom Navigation -->
+    <nav class="theme-card fixed bottom-0 left-0 right-0 z-50 border-t shadow-xl py-2 px-1 flex justify-around items-center backdrop-blur-md">
+        <button onclick="switchTab('input')" id="btn-tab-input" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition theme-primary-bg cursor-pointer text-[10px] font-bold shadow-sm">
             <span class="text-base">📝</span> 毎月入力
+        </button>
+        <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
+            <span class="text-base">🏠</span> ホーム
         </button>
         <button onclick="switchTab('charts')" id="btn-tab-charts" class="flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition opacity-70 hover:opacity-100 cursor-pointer text-[10px] font-medium">
             <span class="text-base">📊</span> グラフ
@@ -175,271 +117,68 @@
         </button>
     </nav>
 
-    <!-- Main Container -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 print-container space-y-6">
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
 
-        <!-- ================= TAB 1: HOME ================= -->
-        <div id="tab-dashboard" class="space-y-6 tab-content-area">
-            <div id="hero-banner" class="relative overflow-hidden rounded-3xl theme-primary-bg p-6 sm:p-8 text-white shadow-2xl bg-cover bg-center transition-all border-2 border-white/30">
-                <div id="hero-overlay" class="absolute inset-0 bg-black/15 backdrop-blur-[1px]"></div>
-                <div class="relative z-10 text-center max-w-2xl mx-auto space-y-3 py-3 sm:py-5">
-                    <div class="flex flex-wrap items-center justify-center gap-2">
-                        <div id="today-date-badge" class="inline-block bg-white/30 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-extrabold border border-white/50 shadow-md text-white whitespace-nowrap"></div>
-                        <div id="payday-countdown-badge" class="inline-block bg-emerald-500/80 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-extrabold border border-white/50 shadow-md text-white whitespace-nowrap"></div>
-                        <div id="next-event-countdown-badge" class="inline-block bg-amber-500/80 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-extrabold border border-white/50 shadow-md text-white whitespace-nowrap hidden"></div>
-                    </div>
-                    <h2 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-lg whitespace-nowrap">ライフプランシミュレーション</h2>
-                </div>
-            </div>
-
-            <div id="home-kpi-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
-
-            <div class="theme-card p-4 sm:p-6 rounded-3xl flex flex-col space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h3 class="font-bold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap shrink-0">
-                        <span class="w-3 h-3 rounded-full theme-primary-bg shadow-sm shrink-0"></span> 貯金用 (三菱UFJ銀行) 推移グラフ
-                    </h3>
-                    
-                    <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                        <label class="text-xs font-bold opacity-80 whitespace-nowrap">🔍 指定月:</label>
-                        <select id="chart-month-selector" class="theme-card-sm rounded-xl px-3 py-2 text-xs font-bold border focus:outline-none cursor-pointer shadow-sm max-w-[260px] sm:max-w-[320px] truncate"></select>
-                        <button onclick="resetChartMonthSelector()" class="theme-card-sm text-xs px-2.5 py-2 rounded-xl font-bold border shadow-sm cursor-pointer whitespace-nowrap" title="本月にリセット">🔄 リセット</button>
-                        <button onclick="openPredictionModal()" class="theme-primary-bg text-xs px-3 py-2 rounded-xl font-bold shadow-md cursor-pointer whitespace-nowrap">確認</button>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-4 text-[11px] font-bold px-1">
-                    <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-3 h-1.5 theme-primary-bg inline-block rounded-xs shadow-sm"></span> 実績 (貯金用)</span>
-                    <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-3 h-0 border-t-2 border-dashed border-gray-600 inline-block"></span> 目標推定値</span>
-                    <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-3 h-3 bg-emerald-500/30 inline-block rounded-xs border border-emerald-500/50"></span> 上振れ</span>
-                    <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-3 h-3 bg-rose-500/30 inline-block rounded-xs border border-rose-500/50"></span> 下振れ</span>
-                    <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-3 h-3 theme-accent-bg rounded-xs inline-block border shadow-sm"></span> 予定費用</span>
-                </div>
-                <div class="overflow-x-auto custom-scrollbar pb-2 pt-2">
-                    <div class="min-w-[900px] h-64 sm:h-72 relative">
-                        <canvas id="cashFlowChart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ================= TAB 2: MONTHLY INPUT ================= -->
-        <div id="tab-input" class="hidden space-y-6 tab-content-area">
-            <div class="theme-card p-4 sm:p-6 rounded-3xl space-y-6 a4-print-target">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-current/15 gap-3 no-print">
-                    <div class="min-w-0">
-                        <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text whitespace-nowrap">毎月の収支計算</h2>
-                        <p class="text-xs opacity-80 mt-0.5 font-medium">※口座への割り振り額が今月の貯金額にぴったり一致していないと保存できません。</p>
+        <!-- ================= TAB: MONTHLY INPUT ================= -->
+        <div id="tab-input" class="space-y-6">
+            <div class="theme-card p-4 sm:p-6 rounded-3xl space-y-6">
+                <!-- Title & Month Controls -->
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-current/15 gap-3">
+                    <div>
+                        <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text">毎月の収支シミュレーション</h2>
+                        <p class="text-xs opacity-80 mt-0.5 font-medium">
+                            数百円単位の切りのいい金額でOK。収入と支出の差し引きから、貯金に回りそうな目安を可視化します。
+                        </p>
                     </div>
                     <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-                        <select id="month-selector" onchange="confirmAndSwitchMonth(this.value)" class="flex-grow sm:flex-initial theme-card-sm rounded-xl px-3.5 py-2.5 text-xs font-bold transition cursor-pointer focus:outline-none shadow-sm max-w-[280px] sm:max-w-[340px] truncate"></select>
-                        <button onclick="addNewMonthByDropdown()" class="theme-primary-bg text-xs px-4 py-2.5 rounded-xl font-bold transition shadow-md flex items-center gap-1 cursor-pointer shrink-0 min-h-[40px] whitespace-nowrap">
+                        <select id="month-selector" onchange="switchMonth(this.value)" class="flex-grow sm:flex-initial theme-card-sm rounded-xl px-3.5 py-2.5 text-xs font-bold cursor-pointer focus:outline-none shadow-sm max-w-[280px] sm:max-w-[340px] truncate"></select>
+                        <button onclick="addNewMonth()" class="theme-primary-bg text-xs px-4 py-2.5 rounded-xl font-bold transition shadow-md flex items-center gap-1 cursor-pointer shrink-0 min-h-[40px] whitespace-nowrap">
                             <span>＋</span> 月を追加
                         </button>
                     </div>
                 </div>
 
-                <div id="monthly-export-card" class="space-y-6 p-2 sm:p-4 rounded-2xl">
-                    <div id="month-editor-container" class="space-y-6"></div>
-                </div>
+                <!-- Dynamic Editor -->
+                <div id="month-editor-container" class="space-y-6"></div>
             </div>
         </div>
 
-        <!-- ================= TAB 3: CHARTS & HISTORY ================= -->
-        <div id="tab-charts" class="hidden space-y-6 tab-content-area">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="theme-card p-4 sm:p-6 rounded-3xl flex flex-col space-y-5">
-                    <div class="flex justify-between items-center gap-2 flex-wrap">
-                        <h3 class="font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0">
-                            <span class="w-3 h-3 rounded-full theme-primary-bg shadow-sm"></span> 支出の内訳
-                        </h3>
-                        <select id="pie-month-selector" onchange="renderPieChart()" class="theme-card-sm rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none cursor-pointer shadow-sm max-w-[280px] sm:max-w-[320px] truncate"></select>
-                    </div>
-                    
-                    <div class="relative h-56 sm:h-64 flex items-center justify-center">
-                        <canvas id="expensePieChart"></canvas>
-                    </div>
-
-                    <div>
-                        <h4 class="text-xs font-bold opacity-80 uppercase tracking-wider mb-2 whitespace-nowrap">項目の詳細金額リスト (金額が高い順)</h4>
-                        <div id="expense-breakdown-list" class="max-h-56 overflow-y-auto custom-scrollbar space-y-2 pr-1"></div>
-                    </div>
-                </div>
-
-                <div class="theme-card p-4 sm:p-6 rounded-3xl flex flex-col">
-                    <h3 class="font-bold text-xs sm:text-sm mb-4 flex items-center gap-2 whitespace-nowrap">
-                        <span class="w-3 h-3 rounded-full theme-primary-bg shadow-sm"></span> 過去の収支履歴一覧 (直近12ヶ月分)
-                    </h3>
-                    <div class="overflow-x-auto custom-scrollbar flex-grow max-h-[440px] rounded-2xl border border-current/15">
-                        <table class="w-full text-xs text-left border-collapse">
-                            <thead>
-                                <tr class="theme-card-sm font-bold border-b border-current/15">
-                                    <th class="p-3 min-w-[210px]">年月</th>
-                                    <th class="p-3 min-w-[90px]">区分</th>
-                                    <th class="p-3 text-right">手取り</th>
-                                    <th class="p-3 text-right">生活費</th>
-                                    <th class="p-3 text-right">貯金</th>
-                                    <th class="p-3 text-center">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody id="history-table-body" class="divide-y divide-current/10"></tbody>
-                        </table>
-                    </div>
-                </div>
+        <!-- ================= TAB: PLACEHOLDERS (HOME / CHARTS / EVENTS / ACCOUNTS) ================= -->
+        <div id="tab-dashboard" class="hidden space-y-6">
+            <div class="theme-card p-8 rounded-3xl text-center space-y-2">
+                <div class="text-3xl">🏠</div>
+                <h2 class="font-bold text-lg theme-primary-text">ホーム（設計準備中）</h2>
+                <p class="text-xs opacity-80">「毎月入力」の構成が固まり次第、ここに表示する内容を一緒に組み立てましょう。</p>
             </div>
         </div>
 
-        <!-- ================= TAB 4: EVENTS ================= -->
-        <div id="tab-events" class="hidden space-y-6 tab-content-area">
-            <div class="theme-card p-4 sm:p-6 rounded-3xl space-y-6">
-                <div class="relative z-30 flex flex-col sm:flex-row justify-between items-start sm:items-center pb-3 border-b border-current/15 gap-3">
-                    <div>
-                        <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text whitespace-nowrap">今後の予定</h2>
-                        <p class="text-xs opacity-80 mt-0.5 font-medium">登録したイベントの時期と費用は、ホームの折れ線グラフおよび貯金に自動連動します。</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2 w-full sm:w-auto relative z-40">
-                        <button type="button" onclick="toggleAiParserBox()" class="flex-grow sm:flex-initial theme-primary-bg text-xs px-4 py-3 rounded-xl font-bold transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] active:scale-95 whitespace-nowrap">
-                            <span>🤖</span> Gemini回答から自動反映
-                        </button>
-                        <button type="button" onclick="addNewEvent()" class="theme-accent-bg text-xs px-4 py-3 rounded-xl font-bold transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer shrink-0 min-h-[44px] active:scale-95 whitespace-nowrap">
-                            <span>＋</span> 追加
-                        </button>
-                    </div>
-                </div>
-
-                <div id="ai-parser-box" class="theme-card p-4 sm:p-5 rounded-3xl border space-y-3 hidden shadow-xl relative z-20">
-                    <div class="flex items-center justify-between pb-2 border-b border-current/15">
-                        <h4 class="font-bold text-xs flex items-center gap-1.5 theme-primary-text whitespace-nowrap">
-                            <span>✨</span> Gemini回答の自動解析
-                        </h4>
-                        <button type="button" onclick="toggleAiParserBox()" class="opacity-80 hover:opacity-100 text-xs font-bold p-1 cursor-pointer">×</button>
-                    </div>
-                    <textarea id="ai-raw-text" rows="4" placeholder="ここにGeminiの回答を貼り付け..." class="w-full theme-card-sm rounded-xl p-3 text-xs focus:outline-none border shadow-inner"></textarea>
-                    <div class="flex justify-end">
-                        <button type="button" onclick="parseAiTextAndAddEvent()" class="theme-primary-bg text-xs px-4 py-2.5 rounded-xl font-bold transition shadow-md cursor-pointer min-h-[40px] whitespace-nowrap">
-                            📥 解析して今後の予定に追加する
-                        </button>
-                    </div>
-                </div>
-
-                <div class="space-y-3">
-                    <h3 class="font-bold text-xs sm:text-sm theme-primary-text flex items-center gap-2">
-                        <span>⏳</span> 進行中の予定
-                    </h3>
-                    <div class="relative z-10 space-y-4 sm:space-y-0 sm:overflow-x-auto sm:custom-scrollbar sm:rounded-2xl sm:border sm:border-current/15">
-                        <table class="hidden sm:table w-full text-xs text-left border-collapse">
-                            <thead>
-                                <tr class="theme-card-sm font-bold border-b border-current/15">
-                                    <th class="p-3 w-40">イベント名</th>
-                                    <th class="p-3 w-64">予定時期</th>
-                                    <th class="p-3 w-32">予定費用 (円)</th>
-                                    <th class="p-3 w-28">ステータス</th>
-                                    <th class="p-3">メモ</th>
-                                    <th class="p-3 w-16 text-center">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody id="events-table-body" class="divide-y divide-current/10"></tbody>
-                        </table>
-                        <div id="events-card-list" class="sm:hidden space-y-3"></div>
-                    </div>
-                </div>
-
-                <div class="theme-card-sm p-4 rounded-2xl border space-y-3 shadow-sm">
-                    <button onclick="toggleArchiveSection()" class="w-full flex items-center justify-between font-bold text-xs theme-primary-text cursor-pointer">
-                        <span class="flex items-center gap-2 whitespace-nowrap">
-                            <span>📦</span> アーカイブ（完了済みの予定） <span id="archive-count-badge" class="theme-badge-tone px-2 py-0.5 rounded-full text-[10px]">0件</span>
-                        </span>
-                        <span id="archive-toggle-icon" class="whitespace-nowrap">▼ 展開</span>
-                    </button>
-                    <div id="archive-content-box" class="hidden space-y-3 pt-2 border-t border-current/15">
-                        <div class="overflow-x-auto custom-scrollbar rounded-xl border border-current/15">
-                            <table class="hidden sm:table w-full text-xs text-left border-collapse">
-                                <thead>
-                                    <tr class="theme-card-sm font-bold border-b border-current/15">
-                                        <th class="p-2.5 w-40">イベント名</th>
-                                        <th class="p-2.5 w-56">時期</th>
-                                        <th class="p-2.5 w-28">費用 (円)</th>
-                                        <th class="p-2.5 w-28">ステータス</th>
-                                        <th class="p-2.5">メモ</th>
-                                        <th class="p-2.5 w-16 text-center">操作</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="archive-table-body" class="divide-y divide-current/10"></tbody>
-                            </table>
-                            <div id="archive-card-list" class="sm:hidden space-y-2"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="theme-card-sm p-4 rounded-2xl border space-y-3 shadow-sm">
-                    <button onclick="toggleTrashSection()" class="w-full flex items-center justify-between font-bold text-xs text-rose-600 cursor-pointer">
-                        <span class="flex items-center gap-2 whitespace-nowrap">
-                            <span>🗑️</span> ゴミ箱（キャンセルした予定） <span id="trash-count-badge" class="bg-rose-500/20 text-rose-700 px-2 py-0.5 rounded-full text-[10px]">0件</span>
-                        </span>
-                        <span id="trash-toggle-icon" class="whitespace-nowrap">▼ 展開</span>
-                    </button>
-                    <div id="trash-content-box" class="hidden space-y-3 pt-2 border-t border-current/15">
-                        <div class="overflow-x-auto custom-scrollbar rounded-xl border border-current/15">
-                            <table class="hidden sm:table w-full text-xs text-left border-collapse">
-                                <thead>
-                                    <tr class="theme-card-sm font-bold border-b border-current/15">
-                                        <th class="p-2.5 w-40">イベント名</th>
-                                        <th class="p-2.5 w-56">時期</th>
-                                        <th class="p-2.5 w-28">費用 (円)</th>
-                                        <th class="p-2.5 w-28">ステータス</th>
-                                        <th class="p-2.5">メモ</th>
-                                        <th class="p-2.5 w-16 text-center">操作</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="trash-table-body" class="divide-y divide-current/10"></tbody>
-                            </table>
-                            <div id="trash-card-list" class="sm:hidden space-y-2"></div>
-                        </div>
-                    </div>
-                </div>
+        <div id="tab-charts" class="hidden space-y-6">
+            <div class="theme-card p-8 rounded-3xl text-center space-y-2">
+                <div class="text-3xl">📊</div>
+                <h2 class="font-bold text-lg theme-primary-text">グラフ（設計準備中）</h2>
+                <p class="text-xs opacity-80">今後ここに配置したいグラフや履歴を決めて実装します。</p>
             </div>
         </div>
 
-        <!-- ================= TAB 5: ACCOUNTS ================= -->
-        <div id="tab-accounts" class="hidden space-y-6 tab-content-area">
-            <div class="theme-card p-5 sm:p-6 rounded-3xl max-w-2xl mx-auto space-y-6 shadow-xl">
-                <div class="border-b border-current/15 pb-3">
-                    <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text whitespace-nowrap">銀行口座の管理 ＆ 将来予測設定</h2>
-                    <p class="text-xs opacity-80 mt-0.5 font-medium">口座の管理と、ホームグラフの未来予測に使う設定を行えます。</p>
-                </div>
-
-                <div class="space-y-3 theme-card-sm p-4 rounded-2xl border shadow-sm">
-                    <div>
-                        <h3 class="font-bold text-xs theme-primary-text whitespace-nowrap">📈 将来予測シミュレーション設定</h3>
-                        <p class="text-[10px] opacity-80 font-normal mt-0.5">(未確定月のグラフ計算に使用)</p>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <div>
-                            <label class="block font-bold text-[11px] opacity-90 mb-1 whitespace-nowrap">標準毎月貯金額 (円)</label>
-                            <input type="text" id="sim-default-monthly-save" value="40,000" onfocus="unformatInput(this)" onblur="formatInput(this); saveSimulationSettings();" class="w-full theme-card-sm rounded-xl p-2.5 text-xs font-bold focus:outline-none border shadow-inner">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-[11px] opacity-90 mb-1 whitespace-nowrap">🎁 ボーナス額 (年2回 / 1人あたり)</label>
-                            <input type="text" id="sim-bonus-per-person" value="300,000" onfocus="unformatInput(this)" onblur="formatInput(this); saveSimulationSettings();" class="w-full theme-card-sm rounded-xl p-2.5 text-xs font-bold focus:outline-none border shadow-inner">
-                            <p class="text-[9px] opacity-75 mt-1">※毎年6月・12月に「1人分×2人＝2人分」が自動加算されます</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-3 theme-card-sm p-4 rounded-2xl border shadow-sm">
-                    <h3 class="font-bold text-xs mb-1 theme-primary-text whitespace-nowrap">🏦 登録口座一覧</h3>
-                    <div id="bank-accounts-manager" class="space-y-3 pt-1"></div>
-                    <div class="flex flex-col sm:flex-row gap-2 pt-3 border-t border-current/15">
-                        <input type="text" id="new-bank-account-name" placeholder="新しい口座名..." class="flex-grow theme-card-sm rounded-xl px-3 py-2 text-xs focus:outline-none border shadow-inner">
-                        <input type="text" id="new-bank-account-balance" placeholder="初期残高(円)" onfocus="unformatInput(this)" onblur="formatInput(this)" class="w-full sm:w-28 theme-card-sm rounded-xl px-3 py-2 text-xs text-right focus:outline-none border shadow-inner">
-                        <button onclick="addNewBankAccount()" class="theme-primary-bg text-xs px-4 py-2.5 rounded-xl font-bold transition cursor-pointer shrink-0 min-h-[40px] shadow-md whitespace-nowrap">＋ 口座追加</button>
-                    </div>
-                </div>
+        <div id="tab-events" class="hidden space-y-6">
+            <div class="theme-card p-8 rounded-3xl text-center space-y-2">
+                <div class="text-3xl">📅</div>
+                <h2 class="font-bold text-lg theme-primary-text">予定（設計準備中）</h2>
+                <p class="text-xs opacity-80">今後ここに配置したい予定管理機能を決めて実装します。</p>
             </div>
         </div>
 
-        <!-- ================= TAB 6: THEMES ================= -->
-        <div id="tab-theme" class="hidden space-y-6 tab-content-area">
+        <div id="tab-accounts" class="hidden space-y-6">
+            <div class="theme-card p-8 rounded-3xl text-center space-y-2">
+                <div class="text-3xl">🏦</div>
+                <h2 class="font-bold text-lg theme-primary-text">口座（設計準備中）</h2>
+                <p class="text-xs opacity-80">実際の口座管理や将来予測設定の構成を決めて実装します。</p>
+            </div>
+        </div>
+
+        <!-- ================= TAB: THEME (PRESERVED) ================= -->
+        <div id="tab-theme" class="hidden space-y-6">
             <div class="theme-card p-4 sm:p-6 rounded-3xl max-w-2xl mx-auto space-y-6 shadow-xl">
                 <div class="border-b border-current/15 pb-3">
                     <h2 class="font-bold text-base sm:text-lg tracking-tight theme-primary-text whitespace-nowrap">カラーテーマ設定</h2>
@@ -461,97 +200,8 @@
 
     </main>
 
-    <!-- ================= PREDICTION MODAL ================= -->
-    <div id="prediction-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closePredictionModal()">
-        <div class="theme-card max-w-md w-full p-5 sm:p-6 rounded-3xl space-y-4 shadow-2xl relative border-2" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between pb-3 border-b border-current/15">
-                <h3 class="font-bold text-base flex items-center gap-2 theme-primary-text whitespace-nowrap">
-                    <span>💡</span> 貯金到達見込みの計算根拠
-                </h3>
-                <button onclick="closePredictionModal()" class="opacity-80 hover:opacity-100 font-bold text-lg cursor-pointer">×</button>
-            </div>
-            <div id="prediction-modal-content" class="space-y-3 text-xs"></div>
-            <div class="pt-3 border-t border-current/15 flex justify-end">
-                <button onclick="closePredictionModal()" class="theme-primary-bg px-4 py-2 rounded-xl text-xs font-bold shadow-md cursor-pointer whitespace-nowrap">閉じる</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ================= HISTORY POPUP MODAL ================= -->
-    <div id="history-popup-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeHistoryModal()">
-        <div class="theme-card max-w-md w-full p-5 sm:p-6 rounded-3xl space-y-4 shadow-2xl relative max-h-[85vh] flex flex-col border-2" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between pb-3 border-b border-current/15 shrink-0">
-                <h3 class="font-bold text-base flex items-center gap-2 theme-primary-text whitespace-nowrap" id="history-modal-title">
-                    <span>📜</span> 全履歴
-                </h3>
-                <button onclick="closeHistoryModal()" class="opacity-80 hover:opacity-100 font-bold text-lg cursor-pointer">×</button>
-            </div>
-            
-            <div class="flex items-center justify-between gap-2 shrink-0 no-print">
-                <label class="text-xs font-bold opacity-80 whitespace-nowrap">絞り込み表示:</label>
-                <select id="history-modal-year-filter" onchange="filterHistoryModalByYear()" class="theme-card-sm rounded-xl px-3.5 py-2 text-xs font-bold border focus:outline-none cursor-pointer shadow-sm">
-                    <option value="ALL">📅 すべての年</option>
-                </select>
-            </div>
-
-            <div id="history-modal-content" class="overflow-y-auto custom-scrollbar flex-grow space-y-3 pr-1 text-xs"></div>
-            
-            <div class="pt-3 border-t border-current/15 flex justify-end shrink-0">
-                <button onclick="closeHistoryModal()" class="theme-card-sm px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer shadow-sm whitespace-nowrap">閉じる</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ================= SYNC MODAL ================= -->
-    <div id="sync-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 hidden" onclick="closeSyncModal()">
-        <div class="theme-card max-w-md w-full p-5 sm:p-6 rounded-3xl space-y-4 shadow-2xl relative border-2" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between pb-3 border-b border-current/15">
-                <h3 class="font-bold text-base flex items-center gap-2 theme-primary-text whitespace-nowrap">
-                    <span>📱</span> ダイレクトP2Pデータ同期
-                </h3>
-                <button onclick="closeSyncModal()" class="opacity-80 hover:opacity-100 font-bold text-lg cursor-pointer">×</button>
-            </div>
-
-            <div id="sync-mode-select" class="space-y-3">
-                <p class="text-xs opacity-90 leading-relaxed font-semibold">
-                    クラウド不要・容量無制限！送信側のQRコードをカメラで読み取るだけで、端末同士が直接接続し全データを一瞬で同期します。
-                </p>
-                <button onclick="startPeerSend()" class="w-full theme-primary-bg text-xs font-bold py-3.5 rounded-2xl transition shadow-md cursor-pointer flex items-center justify-center gap-2 min-h-[44px]">
-                    <span>📤</span> 送信：同期用QRコードを表示
-                </button>
-                <button onclick="startPeerReceive()" class="w-full theme-accent-bg text-xs font-bold py-3.5 rounded-2xl transition shadow-md cursor-pointer flex items-center justify-center gap-2 min-h-[44px]">
-                    <span>📷</span> 受信：相手のQRコードをスキャン
-                </button>
-            </div>
-
-            <div id="sync-sender-view" class="hidden text-center space-y-3">
-                <div class="theme-card-sm p-4 rounded-2xl border inline-block bg-white shadow-inner">
-                    <div id="qr-canvas-container" class="w-48 h-48 flex items-center justify-center mx-auto"></div>
-                </div>
-                <div class="text-xs font-bold theme-primary-text" id="sync-sender-status">接続待ち受け中...</div>
-                <p class="text-[11px] opacity-84">受信側でアプリの「カメラをスキャン」し、このコードを写してください。</p>
-                <button onclick="closeSyncModal()" class="opacity-90 hover:opacity-100 text-xs font-bold px-4 py-2 border rounded-xl cursor-pointer shadow-sm">閉じる</button>
-            </div>
-
-            <div id="sync-receiver-view" class="hidden text-center space-y-3">
-                <div class="relative w-full aspect-square max-w-[260px] mx-auto rounded-2xl overflow-hidden border-2 border-emerald-500 shadow-inner bg-black flex items-center justify-center">
-                    <video id="qr-video" class="w-full h-full object-cover" playsinline></video>
-                    <canvas id="qr-canvas-scanner" class="hidden"></canvas>
-                    <div class="absolute inset-0 border-2 border-dashed border-emerald-400/70 m-4 rounded-xl pointer-events-none"></div>
-                </div>
-                <div class="text-xs font-bold text-emerald-600" id="sync-receiver-status">カメラを相手のQRコードに向けてください...</div>
-                <button onclick="closeSyncModal()" class="opacity-90 hover:opacity-100 text-xs font-bold px-4 py-2 border rounded-xl cursor-pointer shadow-sm">キャンセル</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- App Logic -->
     <script>
         const STORAGE_KEY = 'lifeplan_master_persistent_storage_data_v1';
-
-        let currentModalRawHistory = [];
-        let globalChartDataStore = { yms: [], actuals: [], estimates: [], events: [], monthlyMap: {} };
-        let currentActiveTabId = 'dashboard';
 
         const colorPickupDatabase = [
             { id: 1, name: "雨上がりのミントキャンディ配色", colors: ["#E0F2F1", "#4DB6AC", "#B2DFDB", "#FFBACD"] },
@@ -560,7 +210,7 @@
             { id: 4, name: "じりじり照りつける真夏日配色", colors: ["#FFF2D6", "#D32F2F", "#F57C00", "#4A148C"] },
             { id: 5, name: "シティポップ・ボーイ配色", colors: ["#ECE5D5", "#212C5F", "#DA6744", "#B4C562"] },
             { id: 6, name: "夕暮れに溶ける季節配色", colors: ["#E8EAF6", "#4A8D9F", "#95A79E", "#EEB0BA"] },
-            { id: 7, name: "スターライトブルー配色", colors: ["#E1F5FE", "#81AID4", "#75C9C9", "#88B9DD"] },
+            { id: 7, name: "スターライトブルー配色", colors: ["#E1F5FE", "#81A1D4", "#75C9C9", "#88B9DD"] },
             { id: 8, name: "優しい和モダン配色", colors: ["#F5EFE6", "#92A593", "#CCDBD8", "#EAC9CF"] },
             { id: 9, name: "星のミスティック配色", colors: ["#EDE7F6", "#1F2B63", "#8383DE", "#D7BFDF"] },
             { id: 10, name: "陽だまりグリーン配色", colors: ["#F1F8E9", "#568366", "#92C3A5", "#FFCE55"] },
@@ -606,65 +256,118 @@
             { id: 50, name: "海とヒトデの配色", colors: ["#FFE1D7", "#012C70", "#0259DE", "#FF6647"] }
         ];
 
+        const INCOME_ITEMS = [
+            { key: 'rIncome', label: 'ゲストA収入', badgeClass: '' },
+            { key: 'hIncome', label: 'ゲストB収入', badgeClass: '' },
+            { key: 'bonus', label: '🎁 ボーナス', badgeClass: 'bg-amber-500/15' },
+            { key: 'extraInc', label: '✨ 臨時収入', badgeClass: 'bg-amber-500/15' }
+        ];
+
+        const DEFAULT_EXPENSE_CATEGORIES = [
+            { id: 'food', name: '🍚 食費' },
+            { id: 'rTrans', name: '🚆 ゲストA交通費' },
+            { id: 'hTrans', name: '🚆 ゲストB交通費' },
+            { id: 'house', name: '🏠 住居費(管理費込)' },
+            { id: 'goods', name: '🛒 生活用品' },
+            { id: 'utility', name: '⚡ 水道ガス電気' },
+            { id: 'rLoan', name: '🎓 ゲストA奨学金' },
+            { id: 'pon', name: '🐾 ぽん費' },
+            { id: 'kenmin', name: '➕ 県民共済' },
+            { id: 'rSub', name: '📖 ゲストAサブスク' },
+            { id: 'rPocket', name: '💵 ゲストAお小遣い' },
+            { id: 'hPocket', name: '💵 ゲストBお小遣い' },
+            { id: 'hHair', name: '💇 ゲストB美容代' },
+            { id: 'rComm', name: '📞 ゲストA通信費' },
+            { id: 'hComm', name: '📞 ゲストB通信費' }
+        ];
+
         let currentThemeId = 1;
+        let currentEditingIndex = 0;
 
-        function getSalaryPayday(year, month) {
-            let payday = new Date(year, month - 1, 26, 0, 0, 0, 0);
-            let dayOfWeek = payday.getDay();
-            if (dayOfWeek === 6) {
-                payday.setDate(payday.getDate() - 1);
-            } else if (dayOfWeek === 0) {
-                payday.setDate(payday.getDate() - 2);
-            }
-            return payday;
+        let appData = {
+            expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
+            monthly: [
+                {
+                    month: '2027-01',
+                    type: '想定',
+                    rIncome: 210000,
+                    hIncome: 170000,
+                    bonus: 0,
+                    extraInc: 0,
+                    expenses: {
+                        food: 35000, rTrans: 10000, hTrans: 15000, house: 75000,
+                        goods: 15000, utility: 20000, rLoan: 10000, pon: 3000,
+                        kenmin: 2000, rSub: 6500, rPocket: 30000, hPocket: 30000,
+                        hHair: 15000, rComm: 0, hComm: 0
+                    },
+                    checkedItems: {},
+                    memo: '運用開始月 (2027年1月度)'
+                }
+            ]
+        };
+
+        /* ================= UTILITIES ================= */
+        function parseNum(val) {
+            if (val === null || val === undefined) return 0;
+            const n = Number(String(val).replace(/,/g, '').trim());
+            return isNaN(n) ? 0 : n;
         }
 
-        function getActualYMBySalaryCycle(date = new Date()) {
-            let y = date.getFullYear();
-            let m = date.getMonth() + 1;
-
-            let currentPayday = getSalaryPayday(y, m);
-
-            if (date >= currentPayday) {
-                return `${y}-${String(m).padStart(2, '0')}`;
-            } else {
-                let prevM = m - 1;
-                let prevY = y;
-                if (prevM < 1) { prevM = 12; prevY--; }
-                return `${prevY}-${String(prevM).padStart(2, '0')}`;
-            }
+        function formatNum(val) {
+            return parseNum(val).toLocaleString();
         }
 
-        function getCurrentActualYM() {
-            const realYM = getActualYMBySalaryCycle(new Date());
-            if (realYM < '2027-01') {
-                return '2027-01';
-            }
-            return realYM;
+        function unformatInput(input) {
+            if (!input) return;
+            const raw = parseNum(input.value);
+            input.value = raw === 0 && input.value.trim() === '' ? '' : raw;
         }
 
-        function isTestPeriod() {
-            const now = new Date();
-            const realYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            return realYM < '2027-01';
+        function formatInput(input) {
+            if (!input) return;
+            input.value = formatNum(input.value);
         }
 
-        function formatMonthPeriodLabel(ymStr, isHtml = false) {
+        function formatMonthPeriodLabel(ymStr) {
             if (!ymStr) return '';
-            const parts = ymStr.split('-');
-            if (parts.length !== 2) return ymStr;
-            let y = Number(parts[0]);
-            let m = Number(parts[1]);
-
+            const [y, m] = ymStr.split('-').map(Number);
             let prevY = y, prevM = m - 1;
             if (prevM < 1) { prevM = 12; prevY--; }
-
-            if (isHtml) {
-                return `<span class="font-bold text-[11px] whitespace-nowrap">${y}年${m}月度</span><span class="block text-[10px] opacity-80 font-normal leading-tight whitespace-nowrap">(${prevY}/${prevM}/25〜${y}/${m}/25)</span>`;
-            }
             return `${y}年${m}月度 (${prevY}/${prevM}/25〜${y}/${m}/25)`;
         }
 
+        function generateMonthOptions(selectedVal) {
+            let opts = '';
+            const now = new Date();
+            let y = Math.max(2027, now.getFullYear());
+            let m = 1;
+            for (let i = 0; i < 120; i++) {
+                const val = `${y}-${String(m).padStart(2, '0')}`;
+                opts += `<option value="${val}" ${val === selectedVal ? 'selected' : ''}>${formatMonthPeriodLabel(val)}</option>`;
+                m++;
+                if (m > 12) { m = 1; y++; }
+            }
+            return opts;
+        }
+
+        function formatDiffBadge(diff, invertColor = false) {
+            if (diff === null) return `<span class="text-[10px] opacity-60 font-bold">先月比: —</span>`;
+            if (diff === 0) return `<span class="text-[10px] opacity-70 font-bold">先月比: ±0</span>`;
+            const sign = diff > 0 ? '+' : '';
+            const isPositiveGood = !invertColor;
+            const isGood = isPositiveGood ? diff > 0 : diff < 0;
+            const colorClass = isGood ? 'text-emerald-600' : 'text-rose-500';
+            return `<span class="text-[10px] font-bold ${colorClass}">先月比: ${sign}¥${diff.toLocaleString()}</span>`;
+        }
+
+        function updateHeaderDateBadge() {
+            const el = document.getElementById('header-date-badge');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+        }
+
+        /* ================= THEME (PRESERVED) ================= */
         function setupDailyRandomTheme() {
             const todayStr = new Date().toISOString().split('T')[0];
             const savedDate = localStorage.getItem('theme_selected_date');
@@ -680,719 +383,9 @@
                 }
                 const index = Math.abs(hash) % colorPickupDatabase.length;
                 currentThemeId = colorPickupDatabase[index].id;
-                
                 localStorage.setItem('selected_theme_id', currentThemeId);
                 localStorage.setItem('theme_selected_date', todayStr);
             }
-
-            setupDailyBackgroundPattern(todayStr);
-        }
-
-        function setupDailyBackgroundPattern(todayStr) {
-            const savedPatternDate = localStorage.getItem('bg_pattern_date');
-            const savedPatternIndex = localStorage.getItem('bg_pattern_index');
-
-            let patternIndex = 0;
-            if (savedPatternDate === todayStr && savedPatternIndex !== null) {
-                patternIndex = Number(savedPatternIndex);
-            } else {
-                patternIndex = Math.floor(Math.random() * 3);
-                localStorage.setItem('bg_pattern_index', patternIndex);
-                localStorage.setItem('bg_pattern_date', todayStr);
-            }
-
-            window.currentBgPatternIndex = patternIndex;
-        }
-
-        function parseNum(val) {
-            if (val === null || val === undefined) return 0;
-            const str = String(val).replace(/,/g, '').trim();
-            const n = Number(str);
-            return isNaN(n) ? 0 : n;
-        }
-
-        function formatNum(val) {
-            return parseNum(val).toLocaleString();
-        }
-
-        function unformatInput(input) {
-            if (!input || input.disabled) return;
-            const raw = parseNum(input.value);
-            input.value = raw === 0 && input.value.trim() === '' ? '' : raw;
-        }
-
-        function formatInput(input) {
-            if (!input) return;
-            input.value = formatNum(input.value);
-        }
-
-        document.addEventListener('focusout', function(e) {
-            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) {
-                setTimeout(() => {
-                    window.scrollTo({ left: 0, top: window.scrollY, behavior: 'instant' });
-                }, 50);
-            }
-        });
-
-        function changeTabBackground(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                const base64 = evt.target.result;
-                if (!appData.settings.tabBackgrounds) {
-                    appData.settings.tabBackgrounds = {};
-                }
-                appData.settings.tabBackgrounds[currentActiveTabId] = base64;
-                saveStorage();
-                applyTabBackgroundUI(currentActiveTabId);
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function applyTabBackgroundUI(tabId) {
-            const heroEl = document.getElementById('hero-banner');
-            const tabContent = document.getElementById('tab-' + tabId);
-            if (!tabContent) return;
-
-            const bgImage = appData.settings.tabBackgrounds && appData.settings.tabBackgrounds[tabId];
-            if (bgImage && tabId === 'dashboard' && heroEl) {
-                heroEl.style.backgroundImage = `url("${bgImage}")`;
-            } else if (bgImage) {
-                tabContent.style.backgroundImage = `url("${bgImage}")`;
-                tabContent.style.backgroundSize = 'cover';
-                tabContent.style.backgroundPosition = 'center';
-            } else if (tabId === 'dashboard' && heroEl) {
-                if (appData.settings.heroBg) {
-                    heroEl.style.backgroundImage = `url("${appData.settings.heroBg}")`;
-                } else {
-                    heroEl.style.backgroundImage = '';
-                }
-            } else {
-                tabContent.style.backgroundImage = '';
-            }
-        }
-
-        function toggleYearAccordion(year) {
-            const el = document.getElementById(`modal-year-group-${year}`);
-            const icon = document.getElementById(`modal-year-icon-${year}`);
-            if (el) {
-                el.classList.toggle('hidden');
-                if (icon) {
-                    icon.innerText = el.classList.contains('hidden') ? '▶' : '▼';
-                }
-            }
-        }
-
-        function openHistoryModal(title, historyList) {
-            currentModalRawHistory = historyList || [];
-            const titleEl = document.getElementById('history-modal-title');
-            const filterEl = document.getElementById('history-modal-year-filter');
-            const modalEl = document.getElementById('history-popup-modal');
-
-            if (titleEl) titleEl.innerHTML = `<span>📜</span> ${title} の全履歴`;
-
-            if (filterEl) {
-                const years = Array.from(new Set(currentModalRawHistory.map(d => d.month.split('-')[0]))).sort((a, b) => b.localeCompare(a));
-                let opts = '<option value="ALL">📅 すべての年</option>';
-                years.forEach(y => {
-                    opts += `<option value="${y}">${y}年</option>`;
-                });
-                filterEl.innerHTML = opts;
-                filterEl.value = 'ALL';
-            }
-
-            renderHistoryModalContent('ALL');
-            if (modalEl) modalEl.classList.remove('hidden');
-        }
-
-        function filterHistoryModalByYear() {
-            const filterEl = document.getElementById('history-modal-year-filter');
-            const selectedYear = filterEl ? filterEl.value : 'ALL';
-            renderHistoryModalContent(selectedYear);
-        }
-
-        function renderHistoryModalContent(selectedYearFilter) {
-            const contentEl = document.getElementById('history-modal-content');
-            if (!contentEl) return;
-
-            if (!currentModalRawHistory || currentModalRawHistory.length === 0) {
-                contentEl.innerHTML = `<div class="p-6 text-center opacity-75">実績データがありません</div>`;
-                return;
-            }
-
-            let filtered = currentModalRawHistory;
-            if (selectedYearFilter !== 'ALL') {
-                filtered = currentModalRawHistory.filter(d => d.month.startsWith(selectedYearFilter));
-            }
-
-            if (filtered.length === 0) {
-                contentEl.innerHTML = `<div class="p-6 text-center opacity-75">${selectedYearFilter}年の実績データはありません</div>`;
-                return;
-            }
-
-            const grouped = {};
-            filtered.forEach(d => {
-                const year = d.month.split('-')[0];
-                if (!grouped[year]) grouped[year] = [];
-                grouped[year].push(d);
-            });
-
-            const sortedYears = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
-
-            let html = '';
-            sortedYears.forEach((year, index) => {
-                const list = grouped[year];
-                const yearTotal = list.reduce((sum, item) => sum + parseNum(item.amount), 0);
-                const isFirst = index === 0;
-
-                const itemsHtml = list.map(d => `
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between theme-card-sm p-3 rounded-xl border text-xs shadow-sm gap-1">
-                        <span class="font-bold">${formatMonthPeriodLabel(d.month, true)}</span>
-                        <span class="font-bold theme-primary-text self-end sm:self-auto">¥${d.amount.toLocaleString()}</span>
-                    </div>
-                `).join('');
-
-                html += `
-                    <div class="theme-card-sm rounded-2xl border overflow-hidden shadow-sm">
-                        <button onclick="toggleYearAccordion('${year}')" class="w-full px-3.5 py-2.5 flex items-center justify-between font-bold text-xs bg-current/5 hover:bg-current/10 transition cursor-pointer">
-                            <span class="flex items-center gap-1.5">
-                                <span id="modal-year-icon-${year}">${isFirst ? '▼' : '▶'}</span>
-                                <span>${year}年</span>
-                                <span class="text-[10px] opacity-80 font-normal">(${list.length}ヶ月分)</span>
-                            </span>
-                            <span class="theme-primary-text font-bold">計 ¥${yearTotal.toLocaleString()}</span>
-                        </button>
-                        <div id="modal-year-group-${year}" class="${isFirst ? '' : 'hidden'} p-2 space-y-1.5 border-t border-current/15">
-                            ${itemsHtml}
-                        </div>
-                    </div>
-                `;
-            });
-
-            contentEl.innerHTML = html;
-        }
-
-        function closeHistoryModal() {
-            const modalEl = document.getElementById('history-popup-modal');
-            if (modalEl) modalEl.classList.add('hidden');
-        }
-
-        function openPredictionModal(specifiedYM) {
-            const selector = document.getElementById('chart-month-selector');
-            if (!selector) return;
-
-            if (specifiedYM) {
-                selector.value = specifiedYM;
-            }
-
-            const targetYM = selector.value;
-            if (!targetYM) return;
-
-            const modal = document.getElementById('prediction-modal');
-            const content = document.getElementById('prediction-modal-content');
-            if (!modal || !content) return;
-
-            const baseInitialBalance = getAccountInitialBalance('貯金用(三菱UFJ銀行)');
-
-            const monthlyMapByYM = {};
-            let actualAccumulatedSum = 0;
-            let actualCount = 0;
-            if (appData.monthly && appData.monthly.length > 0) {
-                appData.monthly.forEach(m => {
-                    monthlyMapByYM[m.month] = m;
-                    if (m.type === '実績' && m.month <= targetYM) {
-                        actualCount++;
-                        if (m.bankAllocations && m.bankAllocations['貯金用(三菱UFJ銀行)'] !== undefined) {
-                            actualAccumulatedSum += parseNum(m.bankAllocations['貯金用(三菱UFJ銀行)']);
-                        }
-                    }
-                });
-            }
-            const currentBaseBalance = baseInitialBalance + actualAccumulatedSum;
-
-            const fallbackMonthlySave = parseNum(appData.settings.defaultMonthlySave) || 40000;
-            const fallbackBonusPerPerson = parseNum(appData.settings.bonusPerPerson) || 300000;
-
-            const [targetY, targetM] = targetYM.split('-').map(Number);
-            const startY = 2027, startM = 1;
-
-            let diffMonths = (targetY - startY) * 12 + (targetM - startM);
-            if (diffMonths < 0) diffMonths = 0;
-
-            let curY = startY, curM = startM;
-            let monthlyTargetAddSum = 0;
-            let bonusTargetAddSum = 0;
-            let bonusCount = 0;
-            let unconfirmedCount = 0;
-
-            for (let i = 0; i < diffMonths; i++) {
-                curM += 1;
-                if (curM > 12) { curM = 1; curY++; }
-                const ymKey = `${curY}-${String(curM).padStart(2, '0')}`;
-                const mRec = monthlyMapByYM[ymKey];
-
-                const isActualMonth = mRec && mRec.type === '実績';
-                const monthTargetSave = (mRec && mRec.targetSaving !== undefined)
-                    ? parseNum(mRec.targetSaving)
-                    : fallbackMonthlySave;
-
-                if (!isActualMonth) {
-                    unconfirmedCount++;
-                    monthlyTargetAddSum += monthTargetSave;
-                }
-
-                if (curM === 6 || curM === 12) {
-                    const monthBonusPerson = (mRec && mRec.targetBonus !== undefined)
-                        ? parseNum(mRec.targetBonus)
-                        : fallbackBonusPerPerson;
-                    const twoPeopleBonus = monthBonusPerson * 2;
-                    if (twoPeopleBonus > 0) {
-                        bonusCount++;
-                        bonusTargetAddSum += twoPeopleBonus;
-                    }
-                }
-            }
-
-            let totalEventCost = 0;
-            if (appData.events) {
-                appData.events.forEach(ev => {
-                    if (ev.date && ev.date <= targetYM && ev.cost && ev.status !== 'キャンセル') {
-                        totalEventCost += parseNum(ev.cost);
-                    }
-                });
-            }
-
-            const estimatedAccumulated = currentBaseBalance + monthlyTargetAddSum + bonusTargetAddSum - totalEventCost;
-
-            let formulaMathStr = `¥${currentBaseBalance.toLocaleString()}`;
-            if (monthlyTargetAddSum > 0) {
-                formulaMathStr += ` + ¥${monthlyTargetAddSum.toLocaleString()}(未確定${unconfirmedCount}ヶ月分)`;
-            }
-            if (bonusTargetAddSum > 0) {
-                formulaMathStr += ` + ¥${bonusTargetAddSum.toLocaleString()}(ボーナス${bonusCount}回分)`;
-            }
-            if (totalEventCost > 0) {
-                formulaMathStr += ` - ¥${totalEventCost.toLocaleString()}`;
-            }
-
-            content.innerHTML = `
-                <div class="theme-card-sm p-4 rounded-2xl space-y-3 border shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-current/15 gap-1">
-                        <span class="font-extrabold theme-primary-text text-xs sm:text-sm">📅 指定年月: ${formatMonthPeriodLabel(targetYM)}</span>
-                        <span class="text-[10px] font-bold theme-badge-tone px-2 py-0.5 rounded-md self-start sm:self-auto">経過月数: ${diffMonths}ヶ月</span>
-                    </div>
-                    <div class="space-y-2 text-xs font-medium">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="opacity-80 block">① 基準残高 (初期残高 ＋ 確定実績):</span>
-                                <span class="text-[9px] opacity-60">※初期残高 ¥${baseInitialBalance.toLocaleString()} ＋ 確定実績${actualCount}ヶ月分</span>
-                            </div>
-                            <span class="font-bold shrink-0 mt-0.5">¥${currentBaseBalance.toLocaleString()}</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="opacity-80">② 未確定月の目標貯金積算 (${unconfirmedCount}ヶ月分・月別目標反映):</span>
-                            <span class="font-bold">¥${monthlyTargetAddSum.toLocaleString()}</span>
-                        </div>
-                        ${bonusTargetAddSum > 0 ? `
-                        <div class="flex justify-between items-center theme-accent-text">
-                            <span class="opacity-90">③ 6月・12月ボーナス目標積算 (2人分×${bonusCount}回):</span>
-                            <span class="font-bold">＋¥${bonusTargetAddSum.toLocaleString()}</span>
-                        </div>` : ''}
-                        ${totalEventCost > 0 ? `
-                        <div class="flex justify-between items-center text-rose-500">
-                            <span class="opacity-90">④ 期間内の予定費用 (イベント):</span>
-                            <span class="font-bold">－¥${totalEventCost.toLocaleString()}</span>
-                        </div>` : ''}
-                    </div>
-
-                    <div class="pt-3 border-t border-current/15 bg-current/5 p-3 rounded-xl space-y-1.5">
-                        <p class="text-[10px] font-bold opacity-80 uppercase tracking-wider">🧮 実際の数値を交えた計算式:</p>
-                        <p class="text-[11px] font-bold font-mono theme-deep-text break-all bg-white/60 p-2 rounded-lg border border-current/10">${formulaMathStr}</p>
-                        <div class="flex justify-between items-center pt-1 border-t border-current/10">
-                            <span class="font-bold text-xs">貯金到達見込み合計:</span>
-                            <span class="font-extrabold text-base theme-primary-text">¥${estimatedAccumulated.toLocaleString()}</span>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-            modal.classList.remove('hidden');
-        }
-
-        function closePredictionModal() {
-            const modal = document.getElementById('prediction-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        const defaultAccounts = [
-            { name: '貯金用(三菱UFJ銀行)', initialBalance: 3000000 },
-            { name: 'ゆとり用(イオン銀行)', initialBalance: 0 }
-        ];
-
-        let appData = {
-            settings: { 
-                age: 27, 
-                monthlyNisa: 20000, 
-                years: 38, 
-                heroBg: '', 
-                headerIcon: '🌰',
-                headerIconType: 'emoji',
-                defaultMonthlySave: 40000,
-                bonusPerPerson: 300000,
-                tabBackgrounds: {}
-            },
-            bankAccounts: [...defaultAccounts],
-            expenseCategories: [
-                { id: 'food', name: '🍚 食費' },
-                { id: 'rTrans', name: '🚆 ゲストA交通費' },
-                { id: 'hTrans', name: '🚆 ゲストB交通費' },
-                { id: 'house', name: '🏠 住居費(管理費込)' },
-                { id: 'goods', name: '🛒 生活用品' },
-                { id: 'utility', name: '⚡ 水道ガス電気' },
-                { id: 'rLoan', name: '🎓 ゲストA奨学金' },
-                { id: 'pon', name: '🐾 ぽん費' },
-                { id: 'kenmin', name: '➕ 県民共済' },
-                { id: 'rSub', name: '📖 ゲストAサブスク' },
-                { id: 'rPocket', name: '💵 ゲストAお小遣い' },
-                { id: 'hPocket', name: '💵 ゲストBお小遣い' },
-                { id: 'hHair', name: '💇 ゲストB美容代' },
-                { id: 'rComm', name: '📞 ゲストA通信費' },
-                { id: 'hComm', name: '📞 ゲストB通信費' }
-            ],
-            monthly: [
-                { 
-                    month: '2027-01', type: '実績', 
-                    rIncome: 210000, hIncome: 170000, 
-                    expenses: { food: 35000, rTrans: 10000, hTrans: 15000, house: 75000, goods: 15000, utility: 20000, rLoan: 10000, pon: 3000, kenmin: 2000, rSub: 6500, rPocket: 30000, hPocket: 30000, hHair: 15000, rComm: 0, hComm: 0 },
-                    checkedItems: {},
-                    nisa: 20000, bonus: 0, extraInc: 0, memo: '運用開始月 (2027年1月期スタート)',
-                    bankAllocations: { '貯金用(三菱UFJ銀行)': 30000, 'ゆとり用(イオン銀行)': 25500 },
-                    targetSaving: 40000, targetBonus: 300000,
-                    isUnlocked: false
-                }
-            ],
-            events: [
-                { name: '結婚式・新婚旅行', date: '2027-10', cost: 1200000, status: '予定', memo: '大きなライフイベント' }
-            ]
-        };
-
-        let cashChart = null;
-        let pieChart = null;
-        let currentEditingIndex = 0;
-        let isMonthFormModified = false;
-        let activePeer = null;
-        let videoStream = null;
-        let qrScanAnimation = null;
-
-        function generateFuture30YearsOptions(selectedVal) {
-            let opts = '';
-            const now = new Date();
-            let y = now.getFullYear();
-            let m = now.getMonth() + 1;
-
-            for (let i = 0; i < 360; i++) {
-                const mm = String(m).padStart(2, '0');
-                const val = `${y}-${mm}`;
-                const labelText = formatMonthPeriodLabel(val);
-                opts += `<option value="${val}" ${val===selectedVal?'selected':''}>${labelText}</option>`;
-                m++;
-                if (m > 12) { m = 1; y++; }
-            }
-            return opts;
-        }
-
-        function sortEventsChronologically() {
-            if (appData.events && appData.events.length > 0) {
-                appData.events.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-            }
-        }
-
-        function updateTodayDateBadge() {
-            const badge = document.getElementById('today-date-badge');
-            const paydayBadge = document.getElementById('payday-countdown-badge');
-            const eventBadge = document.getElementById('next-event-countdown-badge');
-
-            if (!badge) return;
-            const now = new Date();
-
-            if (isTestPeriod()) {
-                badge.innerText = `📅 テスト表示中: 2027年1月期 (動作確認モード)`;
-            } else {
-                badge.innerText = `📅 本日: ${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
-            }
-
-            let y = now.getFullYear();
-            let m = now.getMonth() + 1;
-            let nextPayday = getSalaryPayday(y, m);
-            if (now > nextPayday) {
-                m += 1;
-                if (m > 12) { m = 1; y++; }
-                nextPayday = getSalaryPayday(y, m);
-            }
-            const diffDaysPayday = Math.ceil((nextPayday - now) / (1000 * 60 * 60 * 24));
-            if (paydayBadge) {
-                paydayBadge.innerText = `💸 給料日まであと ${diffDaysPayday}日`;
-            }
-
-            if (eventBadge) {
-                const upcomingEvent = (appData.events || []).find(ev => ev.status !== '完了' && ev.status !== 'キャンセル' && ev.date);
-                if (upcomingEvent && upcomingEvent.date) {
-                    const [evY, evM] = upcomingEvent.date.split('-').map(Number);
-                    const evDate = new Date(evY, evM - 1, 1);
-                    const diffDaysEv = Math.ceil((evDate - now) / (1000 * 60 * 60 * 24));
-                    
-                    if (diffDaysEv > 0) {
-                        eventBadge.innerText = `🎉 次の予定: 「${upcomingEvent.name}」まであと ${diffDaysEv}日`;
-                    } else {
-                        eventBadge.innerText = `🎉 予定月到達: 「${upcomingEvent.name}」`;
-                    }
-                    eventBadge.classList.remove('hidden');
-                } else {
-                    eventBadge.classList.add('hidden');
-                }
-            }
-        }
-
-        function promptHeaderIcon() {
-            const choice = confirm("アイコンの種類を選択してください:\n[OK] ライブラリから画像を選ぶ\n[キャンセル] 絵文字を入力する");
-            if (choice) {
-                document.getElementById('header-icon-file-input').click();
-            } else {
-                const emoji = prompt("アイコンにする絵文字を入力してください:", appData.settings.headerIcon || "🌰");
-                if (emoji && emoji.trim()) {
-                    appData.settings.headerIcon = emoji.trim();
-                    appData.settings.headerIconType = 'emoji';
-                    saveStorage();
-                    applyHeaderIconUI();
-                }
-            }
-        }
-
-        function changeHeaderIconImage(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                const base64 = evt.target.result;
-                appData.settings.headerIcon = base64;
-                appData.settings.headerIconType = 'image';
-                saveStorage();
-                applyHeaderIconUI();
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function applyHeaderIconUI() {
-            const iconBox = document.getElementById('header-icon-box');
-            const iconText = document.getElementById('header-icon-text');
-            if (!iconBox || !iconText) return;
-
-            if (appData.settings.headerIconType === 'image' && appData.settings.headerIcon) {
-                iconBox.style.backgroundImage = `url("${appData.settings.headerIcon}")`;
-                iconText.innerText = '';
-            } else {
-                iconBox.style.backgroundImage = '';
-                iconText.innerText = appData.settings.headerIcon || '🌰';
-            }
-        }
-
-        function openSyncModal() {
-            document.getElementById('sync-modal').classList.remove('hidden');
-            document.getElementById('sync-mode-select').classList.remove('hidden');
-            document.getElementById('sync-sender-view').classList.add('hidden');
-            document.getElementById('sync-receiver-view').classList.add('hidden');
-        }
-
-        function closeSyncModal() {
-            if (activePeer) { 
-                try { activePeer.destroy(); } catch(e) {}
-                activePeer = null; 
-            }
-            stopCamera();
-            document.getElementById('sync-modal').classList.add('hidden');
-        }
-
-        function stopCamera() {
-            if (qrScanAnimation) { cancelAnimationFrame(qrScanAnimation); qrScanAnimation = null; }
-            if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
-        }
-
-        function startPeerSend() {
-            document.getElementById('sync-mode-select').classList.add('hidden');
-            document.getElementById('sync-sender-view').classList.remove('hidden');
-            document.getElementById('sync-sender-status').innerText = '接続サーバーに接続中...';
-
-            if (activePeer) {
-                try { activePeer.destroy(); } catch(e) {}
-            }
-
-            activePeer = new Peer();
-
-            activePeer.on('open', (id) => {
-                document.getElementById('sync-sender-status').innerText = 'QRコードを相手に読み込ませてください';
-                const qrContainer = document.getElementById('qr-canvas-container');
-                try {
-                    const qr = qrcode(0, 'M');
-                    qr.addData('LPP2P|' + id);
-                    qr.make();
-                    qrContainer.innerHTML = qr.createImgTag(5);
-                } catch(err) {
-                    console.error('QR生成エラー:', err);
-                    qrContainer.innerText = 'ID: ' + id;
-                }
-            });
-
-            activePeer.on('connection', (conn) => {
-                document.getElementById('sync-sender-status').innerText = '🔄 接続確立！全データを送信中...';
-                conn.on('open', () => {
-                    conn.send(appData);
-                    document.getElementById('sync-sender-status').innerText = '🎉 同期データの送信が完了しました！';
-                    setTimeout(() => closeSyncModal(), 1500);
-                });
-            });
-
-            activePeer.on('error', (err) => {
-                console.error('PeerJSエラー:', err);
-                document.getElementById('sync-sender-status').innerText = '接続エラーが発生しました。再度お試しください。';
-            });
-        }
-
-        function startPeerReceive() {
-            document.getElementById('sync-mode-select').classList.add('hidden');
-            document.getElementById('sync-receiver-view').classList.remove('hidden');
-
-            const video = document.getElementById('qr-video');
-            const canvas = document.getElementById('qr-canvas-scanner');
-            const ctx = canvas.getContext('2d');
-            const statusEl = document.getElementById('sync-receiver-status');
-
-            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(stream => {
-                videoStream = stream;
-                video.srcObject = stream;
-                video.setAttribute('playsinline', true);
-                video.play();
-                qrScanAnimation = requestAnimationFrame(scanFrame);
-            }).catch(err => {
-                alert('カメラへのアクセス許可が必要です。');
-                closeSyncModal();
-            });
-
-            let isConnecting = false;
-
-            function scanFrame() {
-                if (!isConnecting && video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
-                    canvas.height = video.videoHeight;
-                    canvas.width = video.videoWidth;
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                    
-                    const qrScanner = window.jsQR || jsQR;
-                    if (qrScanner) {
-                        const code = qrScanner(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
-
-                        if (code && code.data && code.data.startsWith('LPP2P|')) {
-                            isConnecting = true;
-                            const targetPeerId = code.data.split('|')[1];
-                            stopCamera();
-                            statusEl.innerText = '🔗 送信端末と接続中...';
-
-                            if (activePeer) {
-                                try { activePeer.destroy(); } catch(e) {}
-                            }
-                            
-                            activePeer = new Peer();
-
-                            activePeer.on('open', () => {
-                                const conn = activePeer.connect(targetPeerId);
-                                conn.on('open', () => {
-                                    statusEl.innerText = '📥 データを一括受信中...';
-                                });
-                                conn.on('data', (data) => {
-                                    if (data && data.monthly) {
-                                        appData = data;
-                                        saveStorage();
-                                        statusEl.innerText = '🎉 同期成功！最新状態に更新します...';
-                                        setTimeout(() => {
-                                            closeSyncModal();
-                                            location.reload();
-                                        }, 800);
-                                    }
-                                });
-                                conn.on('error', (err) => {
-                                    statusEl.innerText = '通信エラーが発生しました。';
-                                    isConnecting = false;
-                                });
-                            });
-
-                            activePeer.on('error', (err) => {
-                                statusEl.innerText = '接続に失敗しました。';
-                                isConnecting = false;
-                            });
-
-                            return;
-                        }
-                    }
-                }
-                if (!isConnecting) {
-                    qrScanAnimation = requestAnimationFrame(scanFrame);
-                }
-            }
-        }
-
-        function getAccountNames() {
-            return appData.bankAccounts.map(acc => typeof acc === 'string' ? acc : acc.name);
-        }
-
-        function getAccountInitialBalance(accName) {
-            const found = appData.bankAccounts.find(acc => (typeof acc === 'object' && acc.name === accName) || acc === accName);
-            if (found && typeof found === 'object' && found.initialBalance !== undefined) {
-                return parseNum(found.initialBalance);
-            }
-            return 0;
-        }
-
-        function getAllAccountSavingsHistoryDetails(accName) {
-            if (!appData.monthly || appData.monthly.length === 0) return [];
-            const actualNowYM = getCurrentActualYM();
-            return [...appData.monthly]
-                .filter(m => m.type === '実績' && m.month <= actualNowYM)
-                .sort((a, b) => b.month.localeCompare(a.month))
-                .map(m => ({
-                    month: m.month,
-                    amount: (m.bankAllocations && m.bankAllocations[accName] !== undefined) ? parseNum(m.bankAllocations[accName]) : 0
-                }));
-        }
-
-        function calculateNisaDurationText() {
-            if (!appData.monthly || appData.monthly.length === 0) return '0年';
-            const actualNowYM = getCurrentActualYM();
-            const sortedMonthly = [...appData.monthly].sort((a, b) => a.month.localeCompare(b.month));
-            let startYM = null;
-            for (let m of sortedMonthly) {
-                if (m.month <= actualNowYM && parseNum(m.nisa) > 0) {
-                    startYM = m.month;
-                    break;
-                }
-            }
-
-            if (!startYM) return '0年';
-
-            const [startY, startM] = startYM.split('-').map(Number);
-            const now = new Date();
-            const nowY = now.getFullYear();
-            const nowM = now.getMonth() + 1;
-
-            let totalMonths = (nowY - startY) * 12 + (nowM - startM);
-            if (totalMonths < 0) totalMonths = 0;
-
-            const years = Math.floor(totalMonths / 12);
-            const months = totalMonths % 12;
-
-            if (years === 0 && months === 0) return '1ヶ月未満';
-            if (years === 0) return `${months}ヶ月`;
-            if (months === 0) return `${years}年`;
-            return `${years}年${months}ヶ月`;
         }
 
         function initColorPickupUI() {
@@ -1429,506 +422,166 @@
         function updateSelectedThemeDisplay() {
             const displayEl = document.getElementById('selected-theme-display');
             if (!displayEl) return;
-
             const theme = colorPickupDatabase.find(t => t.id === currentThemeId) || colorPickupDatabase[0];
-            let circlesHtml = '';
-            theme.colors.forEach(hex => {
-                circlesHtml += `<div class="w-6 h-6 rounded-full shadow-sm border border-black/20 shrink-0" style="background-color: ${hex};" title="${hex}"></div>`;
-            });
-
-            displayEl.innerHTML = `
-                <div class="flex items-center gap-3 w-full">
-                    <div class="flex gap-1.5 shrink-0">${circlesHtml}</div>
-                    <div class="font-bold text-xs truncate">${theme.name}</div>
-                </div>
-            `;
+            const circles = theme.colors.map(hex => `<div class="w-6 h-6 rounded-full shadow-sm border border-black/20 shrink-0" style="background-color: ${hex};"></div>`).join('');
+            displayEl.innerHTML = `<div class="flex items-center gap-3 w-full"><div class="flex gap-1.5 shrink-0">${circles}</div><div class="font-bold text-xs truncate">${theme.name}</div></div>`;
         }
 
         function renderCustomThemeDropdown() {
             const dropdown = document.getElementById('custom-select-dropdown');
             if (!dropdown) return;
-
-            let html = '';
-            colorPickupDatabase.forEach(theme => {
+            dropdown.innerHTML = colorPickupDatabase.map(theme => {
                 const isSelected = theme.id === currentThemeId;
-                let circlesHtml = '';
-                theme.colors.forEach(hex => {
-                    circlesHtml += `<div class="w-5 h-5 rounded-full shadow-sm border border-black/20 shrink-0" style="background-color: ${hex};"></div>`;
-                });
-
-                html += `
+                const circles = theme.colors.map(hex => `<div class="w-5 h-5 rounded-full shadow-sm border border-black/20 shrink-0" style="background-color: ${hex};"></div>`).join('');
+                return `
                     <div onclick="selectColorTheme(${theme.id})" class="flex items-center justify-between p-2.5 rounded-xl transition cursor-pointer hover:bg-current/15 ${isSelected ? 'theme-primary-bg font-bold shadow-sm' : ''}">
                         <div class="flex items-center gap-2.5 truncate">
-                            <div class="flex gap-1 shrink-0">${circlesHtml}</div>
+                            <div class="flex gap-1 shrink-0">${circles}</div>
                             <span class="text-xs truncate">${theme.name}</span>
                         </div>
                         ${isSelected ? '<span class="text-xs">✓</span>' : ''}
                     </div>
                 `;
-            });
-            dropdown.innerHTML = html;
-        }
-
-        function hexToRgb(hex) {
-            let c = hex.replace('#', '');
-            if (c.length === 3) c = c.split('').map(x => x + x).join('');
-            const num = parseInt(c, 16);
-            return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
-        }
-
-        function rgbToHex(r, g, b) {
-            return "#" + [r, g, b].map(x => {
-                const hex = Math.round(Math.max(0, Math.min(255, x))).toString(16);
-                return hex.length === 1 ? "0" + hex : hex;
             }).join('');
-        }
-
-        function getDarkestColor(colors) {
-            let darkest = colors[0] || '#4DB6AC';
-            let minBrightness = 999;
-            colors.forEach(hex => {
-                const rgb = hexToRgb(hex);
-                const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
-                if (brightness < minBrightness) {
-                    minBrightness = brightness;
-                    darkest = hex;
-                }
-            });
-            return darkest;
-        }
-
-        function sanitizeColorForChart(hex) {
-            const rgb = hexToRgb(hex);
-            const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
-            if (brightness > 230) {
-                const factor = 0.75;
-                return rgbToHex(rgb.r * factor, rgb.g * factor, rgb.b * factor);
-            }
-            return hex;
-        }
-
-        function generateGradientColors(baseHex, count) {
-            const sanitizedBase = sanitizeColorForChart(baseHex);
-            const baseRgb = hexToRgb(sanitizedBase);
-            let colors = [];
-            for (let i = 0; i < count; i++) {
-                const factor = 1 + (i * 0.12);
-                const r = Math.min(255, Math.floor(baseRgb.r * factor + (i * 10)));
-                const g = Math.min(255, Math.floor(baseRgb.g * factor + (i * 10)));
-                const b = Math.min(255, Math.floor(baseRgb.b * factor + (i * 15)));
-                colors.push(sanitizeColorForChart(rgbToHex(r, g, b)));
-            }
-            return colors;
         }
 
         function applySavedPaletteToApp() {
             const theme = colorPickupDatabase.find(t => t.id === currentThemeId) || colorPickupDatabase[0];
-            const colors = theme.colors;
-
-            const c1 = colors[0] || '#E0F2F1';
-            const c2 = colors[1] || '#4DB6AC';
-            const c3 = colors[2] || '#004D40';
-            const c4 = colors[3] || '#FFBACD';
-
-            const c1Rgb = hexToRgb(c1);
-            const c1Brightness = (c1Rgb.r * 299 + c1Rgb.g * 587 + c1Rgb.b * 114) / 1000;
-
-            let cardBg = 'rgba(255, 255, 255, 0.92)';
-            let textColor = '#1a202c';
-
-            if (c1Brightness > 220) {
-                cardBg = 'rgba(255, 255, 255, 0.95)';
-            } else if (c1Brightness < 130) {
-                cardBg = 'rgba(255, 255, 255, 0.90)';
-            }
-
+            const [c1 = '#E0F2F1', c2 = '#4DB6AC', c3 = '#004D40', c4 = '#FFBACD'] = theme.colors;
             const root = document.documentElement;
             root.style.setProperty('--app-c1', c1);
             root.style.setProperty('--app-c2', c2);
             root.style.setProperty('--app-c3', c3);
             root.style.setProperty('--app-c4', c4);
-            root.style.setProperty('--app-card-bg', cardBg);
-            root.style.setProperty('--app-text', textColor);
-
-            let bgStyle = `linear-gradient(135deg, ${c1} 0%, #ffffff 100%)`;
-            let bgSize = 'auto';
-
-            const patternIdx = window.currentBgPatternIndex !== undefined ? window.currentBgPatternIndex : 0;
-            if (patternIdx === 1) {
-                bgStyle = `linear-gradient(to right, color-mix(in srgb, ${c2} 12%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, ${c2} 12%, transparent) 1px, transparent 1px)`;
-                bgSize = '24px 24px';
-            } else if (patternIdx === 2) {
-                bgStyle = `radial-gradient(circle, color-mix(in srgb, ${c2} 25%, transparent) 1px, transparent 1px)`;
-                bgSize = '20px 20px';
-            }
-
-            root.style.setProperty('--app-bg', bgStyle);
-            document.body.style.backgroundSize = bgSize;
-
-            if (cashChart) renderCharts();
-            if (pieChart) renderPieChart();
+            root.style.setProperty('--app-bg', `linear-gradient(135deg, ${c1} 0%, #ffffff 100%)`);
         }
 
-        function cleanupOldMonthlyData() {
-            if (!appData.monthly || appData.monthly.length <= 12) return;
-            appData.monthly.sort((a, b) => a.month.localeCompare(b.month));
-            if (appData.monthly.length > 12) {
-                appData.monthly = appData.monthly.slice(appData.monthly.length - 12);
-            }
-        }
-
-        function startAddingExpense() {
-            const nameInput = document.getElementById('new-expense-raw-name');
-            const rawName = nameInput.value.trim();
-            if (!rawName) {
-                alert('追加する支出項目の名前を入力してください。');
-                return;
-            }
-
-            let emojiInput = prompt('絵文字を入力してください。');
-            if (!emojiInput || !emojiInput.trim()) return;
-            
-            let emoji = emojiInput.trim();
-            const formattedName = `${emoji} ${rawName}`;
-            const id = 'exp_' + Date.now();
-            appData.expenseCategories.push({ id, name: formattedName });
-            appData.monthly.forEach(m => {
-                if (!m.expenses) m.expenses = {};
-                m.expenses[id] = 0;
-            });
-
-            nameInput.value = '';
-            isMonthFormModified = true;
-            saveStorage();
-            renderMonthEditor();
-            renderPieChart();
-            alert(`🎉 支出項目「${formattedName}」を追加しました！`);
-        }
-
-        function removeExpenseCategory(catId) {
-            if (appData.expenseCategories.length <= 1) {
-                alert('支出項目は最低1つ必要です。');
-                return;
-            }
-            
-            const categoryObj = appData.expenseCategories.find(c => c.id === catId);
-            const catName = categoryObj ? categoryObj.name : 'この項目';
-
-            if (!confirm(`⚠️ 警告: 支出項目「${catName}」を本当に削除してよろしいですか？\n※過去のデータも含めてこの項目が削除されます。`)) {
-                return;
-            }
-
-            appData.expenseCategories = appData.expenseCategories.filter(c => c.id !== catId);
-            isMonthFormModified = true;
-            saveStorage();
-            renderMonthEditor();
-            renderPieChart();
-        }
-
+        /* ================= STORAGE ================= */
         function loadStorage() {
-            let saved = localStorage.getItem(STORAGE_KEY);
-            if (!saved) {
-                saved = localStorage.getItem('lifeplan_master_persistent_storage_data_v1') || 
-                        localStorage.getItem('lifeplan_master_data_v2026_rev5') || 
-                        localStorage.getItem('lifeplan_master_data');
-            }
-
+            const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
-                try { 
+                try {
                     const parsed = JSON.parse(saved);
                     if (parsed && typeof parsed === 'object') {
-                        appData = parsed;
+                        if (Array.isArray(parsed.expenseCategories) && parsed.expenseCategories.length > 0) {
+                            appData.expenseCategories = parsed.expenseCategories;
+                        }
+                        if (Array.isArray(parsed.monthly) && parsed.monthly.length > 0) {
+                            appData.monthly = parsed.monthly
+                                .filter(m => m.month >= '2027-01')
+                                .map(m => ({
+                                    ...m,
+                                    checkedItems: (m.checkedItems && typeof m.checkedItems === 'object') ? m.checkedItems : {},
+                                    expenses: (m.expenses && typeof m.expenses === 'object') ? m.expenses : {}
+                                }));
+                        }
                     }
-                } catch(e) { console.error(e); }
+                } catch (e) { console.error(e); }
             }
-
-            if (appData.bankAccounts) {
-                appData.bankAccounts = appData.bankAccounts.filter(acc => {
-                    const name = typeof acc === 'string' ? acc : acc.name;
-                    return name !== 'ゲストA貯金用';
-                });
+            if (!appData.monthly || appData.monthly.length === 0) {
+                appData.monthly = [{
+                    month: '2027-01', type: '想定', rIncome: 210000, hIncome: 170000, bonus: 0, extraInc: 0,
+                    expenses: {}, checkedItems: {}, memo: '運用開始月'
+                }];
             }
-
-            if (!appData.bankAccounts || appData.bankAccounts.length === 0) {
-                appData.bankAccounts = [...defaultAccounts];
-            }
-
-            if (appData.monthly) {
-                appData.monthly = appData.monthly.filter(m => m.month >= '2027-01');
-                appData.monthly.forEach(m => {
-                    delete m.rSaving;
-                    delete m.lifeSaving;
-                    if (!m.checkedItems || typeof m.checkedItems !== 'object') {
-                        m.checkedItems = {};
-                    }
-                });
-                if (appData.monthly.length === 0) {
-                    appData.monthly = [{ 
-                        month: '2027-01', type: '実績', 
-                        rIncome: 210000, hIncome: 170000, 
-                        expenses: { food: 35000, rTrans: 10000, hTrans: 15000, house: 75000, goods: 15000, utility: 20000, rLoan: 10000, pon: 3000, kenmin: 2000, rSub: 6500, rPocket: 30000, hPocket: 30000, hHair: 15000, rComm: 0, hComm: 0 },
-                        checkedItems: {},
-                        nisa: 20000, bonus: 0, extraInc: 0, memo: '運用開始月 (2027年1月期スタート)',
-                        bankAllocations: { '貯金用(三菱UFJ銀行)': 30000, 'ゆとり用(イオン銀行)': 25500 },
-                        targetSaving: 40000, targetBonus: 300000,
-                        isUnlocked: false
-                    }];
-                }
-            }
-
-            cleanupOldMonthlyData();
-            sortEventsChronologically();
-            updateTodayDateBadge();
-            
-            setupDailyRandomTheme();
-            initColorPickupUI();
-
-            applyHeaderIconUI();
-            syncSettingsToUI();
-            updateMonthSelector();
-            renderMonthEditor();
-            renderHistoryTable();
-            renderEventsTable();
-            renderBankAccountsManager();
-            updateCalculations();
-            renderCharts();
-            renderPieChart();
+            appData.monthly.sort((a, b) => a.month.localeCompare(b.month));
         }
 
         function saveStorage() {
-            cleanupOldMonthlyData();
-            sortEventsChronologically();
+            appData.monthly.sort((a, b) => a.month.localeCompare(b.month));
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-            updateTodayDateBadge();
-            updateCalculations();
-            renderHistoryTable();
-            renderCharts();
-            renderPieChart();
         }
 
-        function syncSettingsToUI() {
-            const defaultSaveEl = document.getElementById('sim-default-monthly-save');
-            if (defaultSaveEl) defaultSaveEl.value = formatNum(appData.settings.defaultMonthlySave || 40000);
-
-            const bonusEl = document.getElementById('sim-bonus-per-person');
-            if (bonusEl) bonusEl.value = formatNum(appData.settings.bonusPerPerson || 300000);
-        }
-
-        function saveSimulationSettings() {
-            const defaultSaveEl = document.getElementById('sim-default-monthly-save');
-            if (defaultSaveEl) {
-                appData.settings.defaultMonthlySave = parseNum(defaultSaveEl.value) || 40000;
-                defaultSaveEl.value = formatNum(appData.settings.defaultMonthlySave);
-            }
-
-            const bonusEl = document.getElementById('sim-bonus-per-person');
-            if (bonusEl) {
-                appData.settings.bonusPerPerson = parseNum(bonusEl.value) || 300000;
-                bonusEl.value = formatNum(appData.settings.bonusPerPerson);
-            }
-
-            saveStorage();
-        }
-
-        function renderBankAccountsManager() {
-            const container = document.getElementById('bank-accounts-manager');
-            if (!container) return;
-            container.innerHTML = '';
-            appData.bankAccounts.forEach((acc, i) => {
-                const name = typeof acc === 'string' ? acc : acc.name;
-                const balance = typeof acc === 'object' && acc.initialBalance !== undefined ? acc.initialBalance : 0;
-                const div = document.createElement('div');
-                div.className = "flex flex-col sm:flex-row items-center justify-between theme-card-sm p-3.5 rounded-2xl border text-xs font-bold gap-2 shadow-sm";
-                div.innerHTML = `
-                    <div class="flex items-center gap-2 w-full sm:w-auto flex-grow">
-                        <span>🏦</span>
-                        <input type="text" value="${name}" onchange="updateBankAccountName(${i}, this.value)" class="flex-grow theme-card-sm rounded-xl px-3 py-2 text-xs font-bold focus:outline-none border shadow-inner">
-                    </div>
-                    <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                        <span class="opacity-80 text-[11px] whitespace-nowrap">初期残高:</span>
-                        <input type="text" value="${formatNum(balance)}" onfocus="unformatInput(this)" onblur="formatInput(this); updateBankAccountBalance(${i}, this.value);" class="w-28 theme-card-sm rounded-xl px-2.5 py-2 text-right text-xs font-bold focus:outline-none border shadow-inner">
-                        <span class="opacity-80 text-[11px] whitespace-nowrap">円</span>
-                        <button onclick="removeBankAccount(${i})" class="text-rose-500 hover:text-rose-700 text-xs font-bold cursor-pointer shrink-0 ml-2 whitespace-nowrap">削除</button>
-                    </div>
-                `;
-                container.appendChild(div);
-            });
-        }
-
-        function addNewBankAccount() {
-            const nameInput = document.getElementById('new-bank-account-name');
-            const balanceInput = document.getElementById('new-bank-account-balance');
-            const name = nameInput.value.trim();
-            const initialBalance = parseNum(balanceInput.value) || 0;
-            if (!name) return;
-            appData.bankAccounts.push({ name, initialBalance });
-            nameInput.value = '';
-            balanceInput.value = '';
-            saveStorage();
-            renderBankAccountsManager();
-            updateCalculations();
-        }
-
-        function updateBankAccountName(index, newName) {
-            if (typeof appData.bankAccounts[index] === 'string') {
-                appData.bankAccounts[index] = { name: newName.trim(), initialBalance: 0 };
-            } else {
-                appData.bankAccounts[index].name = newName.trim();
-            }
-            saveStorage();
-            renderBankAccountsManager();
-        }
-
-        function updateBankAccountBalance(index, newBalanceVal) {
-            const num = parseNum(newBalanceVal);
-            if (typeof appData.bankAccounts[index] === 'string') {
-                appData.bankAccounts[index] = { name: appData.bankAccounts[index], initialBalance: num };
-            } else {
-                appData.bankAccounts[index].initialBalance = num;
-            }
-            saveStorage();
-            renderBankAccountsManager();
-            updateCalculations();
-        }
-
-        function removeBankAccount(index) {
-            const accObj = appData.bankAccounts[index];
-            const accName = typeof accObj === 'string' ? accObj : (accObj ? accObj.name : 'この口座');
-
-            if (!confirm(`⚠️ 警告: 口座「${accName}」を本当に削除してよろしいですか？`)) {
-                return;
-            }
-
-            appData.bankAccounts.splice(index, 1);
-            saveStorage();
-            renderBankAccountsManager();
-            updateCalculations();
-        }
-
+        /* ================= TABS ================= */
         function switchTab(tabId) {
-            currentActiveTabId = tabId;
-            const currentActiveTab = document.querySelector('main > div:not(.hidden)')?.id;
-            if (currentActiveTab === 'tab-input' && isMonthFormModified && tabId !== 'input') {
-                alert("⚠️ 毎月入力画面で変更された内容が保存されていません！\n他のページに移動するには、まず「💾 この内容で保存・反映する」ボタンを押してください。");
-                return;
-            }
-            isMonthFormModified = false;
-
-            ['dashboard', 'input', 'charts', 'events', 'accounts', 'theme'].forEach(id => {
+            ['input', 'dashboard', 'charts', 'events', 'accounts', 'theme'].forEach(id => {
                 const tabEl = document.getElementById('tab-' + id);
                 const btnEl = document.getElementById('btn-tab-' + id);
-                if (tabEl) tabEl.classList.add('hidden');
+                if (tabEl) tabEl.classList.toggle('hidden', id !== tabId);
                 if (btnEl) {
-                    btnEl.classList.remove('theme-primary-bg', 'font-bold', 'shadow-sm');
-                    btnEl.classList.add('opacity-70', 'font-medium');
+                    if (id === tabId) {
+                        btnEl.classList.add('theme-primary-bg', 'font-bold', 'shadow-sm');
+                        btnEl.classList.remove('opacity-70', 'font-medium');
+                    } else {
+                        btnEl.classList.remove('theme-primary-bg', 'font-bold', 'shadow-sm');
+                        btnEl.classList.add('opacity-70', 'font-medium');
+                    }
                 }
             });
-            const targetTab = document.getElementById('tab-' + tabId);
-            if (targetTab) targetTab.classList.remove('hidden');
+        }
 
-            const activeBtn = document.getElementById('btn-tab-' + tabId);
-            if (activeBtn) {
-                activeBtn.classList.remove('opacity-70', 'font-medium');
-                activeBtn.classList.add('theme-primary-bg', 'font-bold', 'shadow-sm');
-            }
+        /* ================= MONTHLY INPUT ================= */
+        function getPrevMonthRecord(currentMonthStr) {
+            const [y, m] = currentMonthStr.split('-').map(Number);
+            let prevY = y, prevM = m - 1;
+            if (prevM < 1) { prevM = 12; prevY--; }
+            const prevYM = `${prevY}-${String(prevM).padStart(2, '0')}`;
+            return appData.monthly.find(rec => rec.month === prevYM) || null;
+        }
 
-            applyTabBackgroundUI(tabId);
-
-            if (tabId === 'dashboard') { renderCharts(); updateCalculations(); }
-            else if (tabId === 'charts') { updatePieSelector(); renderPieChart(); }
-            else if (tabId === 'events') { renderEventsTable(); }
-            else if (tabId === 'accounts') { renderBankAccountsManager(); syncSettingsToUI(); }
-            else if (tabId === 'theme') { initColorPickupUI(); }
+        function calcTotals(rec) {
+            if (!rec) return { totalInc: 0, totalExp: 0, saving: 0 };
+            const totalInc = parseNum(rec.rIncome) + parseNum(rec.hIncome) + parseNum(rec.bonus) + parseNum(rec.extraInc);
+            let totalExp = 0;
+            appData.expenseCategories.forEach(cat => {
+                totalExp += parseNum(rec.expenses?.[cat.id]);
+            });
+            return { totalInc, totalExp, saving: totalInc - totalExp };
         }
 
         function updateMonthSelector() {
-            const selector = document.getElementById('month-selector');
-            if (!selector) return;
-            selector.innerHTML = '';
-            appData.monthly.forEach((m, idx) => {
-                const opt = document.createElement('option');
-                opt.value = idx;
-                opt.textContent = `${formatMonthPeriodLabel(m.month)} (${m.type})`;
-                if (idx === currentEditingIndex) opt.selected = true;
-                selector.appendChild(opt);
-            });
+            const sel = document.getElementById('month-selector');
+            if (!sel) return;
+            sel.innerHTML = appData.monthly.map((m, idx) =>
+                `<option value="${idx}" ${idx === currentEditingIndex ? 'selected' : ''}>${formatMonthPeriodLabel(m.month)} (${m.type})</option>`
+            ).join('');
         }
 
-        function confirmAndSwitchMonth(index) {
-            if (isMonthFormModified) {
-                alert("⚠️ 現在の月の入力内容が保存されていません。保存ボタンを押してから移動してください。");
-                document.getElementById('month-selector').value = currentEditingIndex;
-                return;
-            }
-            isMonthFormModified = false;
-            currentEditingIndex = Number(index);
-            if (appData.monthly[currentEditingIndex]) {
-                appData.monthly[currentEditingIndex].isUnlocked = false;
-            }
+        function switchMonth(idx) {
+            currentEditingIndex = Number(idx);
             renderMonthEditor();
         }
 
-        function addNewMonthByDropdown() {
-            if (isMonthFormModified) {
-                alert("⚠️ 保存されていない変更があります。新しい月を追加する前に保存してください。");
-                return;
-            }
-            isMonthFormModified = false;
-
-            let lastMonthStr = "2027-01";
-            let lastMonthData = null;
-            if (appData.monthly.length > 0) {
-                lastMonthData = appData.monthly[appData.monthly.length - 1];
-                lastMonthStr = lastMonthData.month;
-            }
-
-            let [y, m] = lastMonthStr.split('-').map(Number);
-            m += 1;
+        function addNewMonth() {
+            const last = appData.monthly[appData.monthly.length - 1];
+            let [y, m] = (last ? last.month : '2027-01').split('-').map(Number);
+            m++;
             if (m > 12) { m = 1; y++; }
             const newMonth = `${y}-${String(m).padStart(2, '0')}`;
 
-            let newExpenses = {};
+            const newExpenses = {};
             appData.expenseCategories.forEach(cat => {
-                newExpenses[cat.id] = lastMonthData && lastMonthData.expenses ? parseNum(lastMonthData.expenses[cat.id]) : 0;
+                newExpenses[cat.id] = last && last.expenses ? parseNum(last.expenses[cat.id]) : 0;
             });
 
-            let newBankAllocs = {};
-            getAccountNames().forEach(b => {
-                newBankAllocs[b] = lastMonthData && lastMonthData.bankAllocations ? parseNum(lastMonthData.bankAllocations[b]) : 0;
-            });
-
-            const currentDefaultSave = (lastMonthData && lastMonthData.targetSaving !== undefined)
-                ? parseNum(lastMonthData.targetSaving)
-                : (parseNum(appData.settings.defaultMonthlySave) || 40000);
-            const currentBonusPerPerson = parseNum(appData.settings.bonusPerPerson) || 300000;
-
-            appData.monthly.push({ 
-                month: newMonth, 
-                type: '想定', 
-                rIncome: lastMonthData ? parseNum(lastMonthData.rIncome) : 210000, 
-                hIncome: lastMonthData ? parseNum(lastMonthData.hIncome) : 170000, 
+            appData.monthly.push({
+                month: newMonth,
+                type: '想定',
+                rIncome: last ? parseNum(last.rIncome) : 210000,
+                hIncome: last ? parseNum(last.hIncome) : 170000,
+                bonus: 0,
+                extraInc: 0,
                 expenses: newExpenses,
                 checkedItems: {},
-                nisa: lastMonthData && lastMonthData.nisa !== undefined ? parseNum(lastMonthData.nisa) : 20000, 
-                bonus: 0, 
-                extraInc: 0, 
-                memo: '', 
-                bankAllocations: newBankAllocs,
-                targetSaving: currentDefaultSave,
-                targetBonus: currentBonusPerPerson,
-                isUnlocked: true
+                memo: ''
             });
-
             currentEditingIndex = appData.monthly.length - 1;
             saveStorage();
             updateMonthSelector();
             renderMonthEditor();
         }
 
-        function toggleMonthEditLock() {
+        function deleteCurrentMonth() {
+            if (appData.monthly.length <= 1) {
+                alert('最低1ヶ月分のデータは必要です。');
+                return;
+            }
             const m = appData.monthly[currentEditingIndex];
-            if (!m) return;
-            m.isUnlocked = !m.isUnlocked;
+            if (!confirm(`${formatMonthPeriodLabel(m.month)} のデータを削除しますか？`)) return;
+            appData.monthly.splice(currentEditingIndex, 1);
+            currentEditingIndex = Math.max(0, currentEditingIndex - 1);
+            saveStorage();
+            updateMonthSelector();
             renderMonthEditor();
         }
 
@@ -1937,204 +590,235 @@
             if (!m) return;
             if (!m.checkedItems) m.checkedItems = {};
             m.checkedItems[itemKey] = isChecked;
-            const cardEl = document.getElementById(`check-card-${itemKey}`);
-            if (cardEl) {
-                cardEl.classList.toggle('input-checked-card', isChecked);
-            }
+            const card = document.getElementById(`check-card-${itemKey}`);
+            if (card) card.classList.toggle('input-checked-card', isChecked);
             saveStorage();
         }
 
-        function isBonusEditableMonth(ymStr) {
-            if (!ymStr) return false;
-            const parts = ymStr.split('-');
-            if (parts.length !== 2) return false;
-            const monthNum = Number(parts[1]);
-            return monthNum === 6 || monthNum === 12;
+        function addExpenseCategory() {
+            const nameInput = document.getElementById('new-expense-raw-name');
+            const rawName = (nameInput?.value || '').trim();
+            if (!rawName) {
+                alert('追加する支出項目名を入力してください。（例：病院代）');
+                return;
+            }
+            const emoji = (prompt('項目に付ける絵文字を入力してください（空欄でもOK）:', '🏥') || '').trim();
+            const displayName = emoji ? `${emoji} ${rawName}` : rawName;
+            const id = 'exp_' + Date.now();
+            appData.expenseCategories.push({ id, name: displayName });
+            appData.monthly.forEach(m => {
+                if (!m.expenses) m.expenses = {};
+                m.expenses[id] = 0;
+            });
+            nameInput.value = '';
+            saveStorage();
+            renderMonthEditor();
         }
 
-        function handleTargetMonthChange() {
-            markModified();
-            const monthSel = document.getElementById('input-field-month');
-            const bonusInput = document.getElementById('input-target-bonus');
-            const bonusNote = document.getElementById('target-bonus-status-note');
+        function removeExpenseCategory(catId) {
+            if (appData.expenseCategories.length <= 1) {
+                alert('支出項目は最低1つ必要です。');
+                return;
+            }
+            const cat = appData.expenseCategories.find(c => c.id === catId);
+            if (!confirm(`支出項目「${cat ? cat.name : ''}」を削除しますか？\n（他の月のデータからも削除されます）`)) return;
+            appData.expenseCategories = appData.expenseCategories.filter(c => c.id !== catId);
+            saveStorage();
+            renderMonthEditor();
+        }
+
+        function updateLiveSummaryAndDiffs() {
             const m = appData.monthly[currentEditingIndex];
-            const isTargetLocked = !(m && m.isUnlocked);
+            if (!m) return;
+            const prev = getPrevMonthRecord(m.month);
 
-            if (monthSel && bonusInput) {
-                const canEditBonus = !isTargetLocked && isBonusEditableMonth(monthSel.value);
-                bonusInput.disabled = !canEditBonus;
-                if (bonusNote) {
-                    if (!isBonusEditableMonth(monthSel.value)) {
-                        bonusNote.textContent = '※6月・12月度のみ入力可能';
-                    } else {
-                        bonusNote.textContent = '※1人あたり（6・12月は×2人分）';
-                    }
+            let totalInc = 0;
+            INCOME_ITEMS.forEach(item => {
+                const val = parseNum(document.getElementById(`input-inc-${item.key}`)?.value);
+                totalInc += val;
+                const diffEl = document.getElementById(`diff-inc-${item.key}`);
+                if (diffEl) {
+                    diffEl.innerHTML = prev ? formatDiffBadge(val - parseNum(prev[item.key]), false) : formatDiffBadge(null);
                 }
+            });
+
+            let totalExp = 0;
+            appData.expenseCategories.forEach(cat => {
+                const val = parseNum(document.getElementById(`input-exp-${cat.id}`)?.value);
+                totalExp += val;
+                const diffEl = document.getElementById(`diff-exp-${cat.id}`);
+                if (diffEl) {
+                    diffEl.innerHTML = prev ? formatDiffBadge(val - parseNum(prev.expenses?.[cat.id]), true) : formatDiffBadge(null);
+                }
+            });
+
+            const saving = totalInc - totalExp;
+            const prevTotals = prev ? calcTotals(prev) : null;
+
+            const incEl = document.getElementById('live-total-inc');
+            const expEl = document.getElementById('live-total-exp');
+            const savEl = document.getElementById('live-saving-estimate');
+
+            if (incEl) incEl.textContent = `¥${totalInc.toLocaleString()}`;
+            if (expEl) expEl.textContent = `¥${totalExp.toLocaleString()}`;
+            if (savEl) {
+                savEl.textContent = `¥${saving.toLocaleString()}`;
+                savEl.className = `text-xl sm:text-3xl font-extrabold mt-1 ${saving < 0 ? 'text-rose-500' : 'theme-deep-text'}`;
             }
+
+            const incDiffEl = document.getElementById('live-diff-inc');
+            const expDiffEl = document.getElementById('live-diff-exp');
+            const savDiffEl = document.getElementById('live-diff-saving');
+            if (incDiffEl) incDiffEl.innerHTML = prevTotals ? formatDiffBadge(totalInc - prevTotals.totalInc, false) : formatDiffBadge(null);
+            if (expDiffEl) expDiffEl.innerHTML = prevTotals ? formatDiffBadge(totalExp - prevTotals.totalExp, true) : formatDiffBadge(null);
+            if (savDiffEl) savDiffEl.innerHTML = prevTotals ? formatDiffBadge(saving - prevTotals.saving, false) : formatDiffBadge(null);
         }
 
-        function deleteMonth(index) {
-            if (appData.monthly.length <= 1) {
-                alert('データ保持のため、最低1ヶ月分のデータは削除できません。');
-                return;
-            }
+        function saveCurrentMonth() {
+            const m = appData.monthly[currentEditingIndex];
+            if (!m) return;
 
-            const mData = appData.monthly[index];
-            const mName = mData ? mData.month : 'この月';
+            m.month = document.getElementById('input-field-month').value;
+            m.type = document.getElementById('input-field-type').value;
+            m.memo = document.getElementById('input-field-memo').value;
 
-            if (!confirm(`⚠️ 警告: ${mName}の収支データを本当に削除してよろしいですか？`)) {
-                return;
-            }
+            INCOME_ITEMS.forEach(item => {
+                m[item.key] = parseNum(document.getElementById(`input-inc-${item.key}`)?.value);
+            });
 
-            appData.monthly.splice(index, 1);
-            currentEditingIndex = Math.max(0, index - 1);
-            isMonthFormModified = false;
+            const newExpenses = {};
+            appData.expenseCategories.forEach(cat => {
+                newExpenses[cat.id] = parseNum(document.getElementById(`input-exp-${cat.id}`)?.value);
+            });
+            m.expenses = newExpenses;
+
             saveStorage();
+            currentEditingIndex = appData.monthly.indexOf(m);
             updateMonthSelector();
             renderMonthEditor();
+            alert('🎉 保存しました！');
         }
 
         function renderMonthEditor() {
             const container = document.getElementById('month-editor-container');
-            if (!container) return;
             const m = appData.monthly[currentEditingIndex];
-            if (!m) return;
+            if (!container || !m) return;
             if (!m.checkedItems) m.checkedItems = {};
-
-            const isTargetUnlocked = Boolean(m.isUnlocked);
-            const targetDisabledAttr = isTargetUnlocked ? '' : 'disabled';
-
-            const totalInc = parseNum(m.rIncome) + parseNum(m.hIncome) + parseNum(m.bonus) + parseNum(m.extraInc);
-            let totalExp = 0;
             if (!m.expenses) m.expenses = {};
-            appData.expenseCategories.forEach(cat => totalExp += parseNum(m.expenses[cat.id]));
-            
-            const nisaAmt = parseNum(m.nisa);
-            const autoSaving = totalInc - totalExp - nisaAmt;
 
-            if (!m.bankAllocations) m.bankAllocations = {};
-            let allocatedSum = 0;
-            getAccountNames().forEach(b => allocatedSum += parseNum(m.bankAllocations[b]));
+            const prev = getPrevMonthRecord(m.month);
+            const curTotals = calcTotals(m);
+            const prevTotals = prev ? calcTotals(prev) : null;
 
-            const diff = allocatedSum - autoSaving;
-            let diffMessage = '';
-            if (diff === 0) {
-                diffMessage = `<span class="theme-deep-text font-bold whitespace-nowrap">✨ 割り振り額が完璧に一致しています！</span>`;
-            } else if (diff < 0) {
-                diffMessage = `<span class="text-rose-500 font-bold whitespace-nowrap">⚠️ あと ¥${Math.abs(diff).toLocaleString()} 不足しています</span>`;
-            } else {
-                diffMessage = `<span class="text-rose-500 font-bold whitespace-nowrap">⚠️ ¥${diff.toLocaleString()} オーバーしています</span>`;
-            }
-
-            const isMatched = (diff === 0);
-
-            const targetSavingVal = (m.targetSaving !== undefined)
-                ? parseNum(m.targetSaving)
-                : (parseNum(appData.settings.defaultMonthlySave) || 40000);
-            const targetBonusVal = (m.targetBonus !== undefined)
-                ? parseNum(m.targetBonus)
-                : (parseNum(appData.settings.bonusPerPerson) || 300000);
-            const bonusMonthAllowed = isBonusEditableMonth(m.month);
-            const bonusDisabledAttr = (!isTargetUnlocked || !bonusMonthAllowed) ? 'disabled' : '';
-
-            let banksHtml = '';
-            getAccountNames().forEach(b => {
-                banksHtml += `
-                    <div class="theme-card-sm p-3.5 rounded-2xl flex items-center justify-between border shadow-sm">
-                        <span class="font-bold text-xs truncate">🏦 ${b}</span>
-                        <input type="text" id="input-bank-${b}" value="${formatNum(m.bankAllocations[b])}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-32 theme-card-sm rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none border shadow-inner">
-                    </div>
-                `;
-            });
-
-            let expensesHtml = '';
-            appData.expenseCategories.forEach(cat => {
-                const checkKey = `exp_${cat.id}`;
-                const isChecked = Boolean(m.checkedItems[checkKey]);
-                expensesHtml += `
-                    <div id="check-card-${checkKey}" class="theme-card-sm p-3.5 rounded-2xl flex items-center justify-between gap-2 border shadow-sm transition ${isChecked ? 'input-checked-card' : ''}">
-                        <div class="flex items-center gap-2 truncate">
-                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${checkKey}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
-                            <button onclick="removeExpenseCategory('${cat.id}')" class="text-rose-400 hover:text-rose-600 text-xs font-bold cursor-pointer shrink-0 no-print" title="項目を削除">×</button>
-                            <span class="text-xs font-bold truncate">${cat.name}</span>
+            const incomeHtml = INCOME_ITEMS.map(item => {
+                const chkKey = `inc_${item.key}`;
+                const isChecked = Boolean(m.checkedItems[chkKey]);
+                const val = parseNum(m[item.key]);
+                const diffHtml = prev ? formatDiffBadge(val - parseNum(prev[item.key]), false) : formatDiffBadge(null);
+                return `
+                    <div id="check-card-${chkKey}" class="theme-card-sm p-3.5 rounded-2xl border shadow-sm space-y-1.5 transition ${item.badgeClass} ${isChecked ? 'input-checked-card' : ''}">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="flex items-center gap-2 min-w-0 cursor-pointer">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
+                                <span class="text-xs font-bold truncate">${item.label}</span>
+                            </label>
+                            <input type="text" id="input-inc-${item.key}" value="${formatNum(val)}"
+                                onfocus="unformatInput(this)"
+                                onblur="formatInput(this); updateLiveSummaryAndDiffs();"
+                                oninput="updateLiveSummaryAndDiffs();"
+                                class="w-28 theme-card-sm border rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner">
                         </div>
-                        <input type="text" id="input-exp-${cat.id}" value="${formatNum(m.expenses[cat.id])}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shrink-0 border shadow-inner">
+                        <div class="text-right" id="diff-inc-${item.key}">${diffHtml}</div>
                     </div>
                 `;
-            });
+            }).join('');
 
-            const chkRInc = Boolean(m.checkedItems['inc_rIncome']);
-            const chkHInc = Boolean(m.checkedItems['inc_hIncome']);
-            const chkBonus = Boolean(m.checkedItems['inc_bonus']);
-            const chkExtraInc = Boolean(m.checkedItems['inc_extraInc']);
+            const expensesHtml = appData.expenseCategories.map(cat => {
+                const chkKey = `exp_${cat.id}`;
+                const isChecked = Boolean(m.checkedItems[chkKey]);
+                const val = parseNum(m.expenses[cat.id]);
+                const diffHtml = prev ? formatDiffBadge(val - parseNum(prev.expenses?.[cat.id]), true) : formatDiffBadge(null);
+                return `
+                    <div id="check-card-${chkKey}" class="theme-card-sm p-3.5 rounded-2xl border shadow-sm space-y-1.5 transition ${isChecked ? 'input-checked-card' : ''}">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
+                                <button onclick="removeExpenseCategory('${cat.id}')" class="text-rose-400 hover:text-rose-600 text-xs font-bold cursor-pointer shrink-0" title="項目を削除">×</button>
+                                <span class="text-xs font-bold truncate">${cat.name}</span>
+                            </div>
+                            <input type="text" id="input-exp-${cat.id}" value="${formatNum(val)}"
+                                onfocus="unformatInput(this)"
+                                onblur="formatInput(this); updateLiveSummaryAndDiffs();"
+                                oninput="updateLiveSummaryAndDiffs();"
+                                class="w-28 theme-card-sm border rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner shrink-0">
+                        </div>
+                        <div class="text-right" id="diff-exp-${cat.id}">${diffHtml}</div>
+                    </div>
+                `;
+            }).join('');
 
             container.innerHTML = `
-                <!-- 【STEP 1】年月・区分・メモ選択 -->
-                <div class="theme-card-sm p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-4 gap-3 items-center border no-print shadow-sm">
+                <!-- 年月・区分・メモ -->
+                <div class="theme-card-sm p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-4 gap-3 items-end border shadow-sm">
                     <div>
-                        <label class="block text-[11px] font-bold opacity-80 uppercase tracking-wider mb-1 whitespace-nowrap">年月</label>
-                        <select id="input-field-month" onchange="handleTargetMonthChange()" class="w-full theme-card-sm border rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none cursor-pointer shadow-inner truncate">
-                            ${generateFuture30YearsOptions(m.month)}
+                        <label class="block text-[11px] font-bold opacity-80 mb-1">年月</label>
+                        <select id="input-field-month" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer truncate">
+                            ${generateMonthOptions(m.month)}
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold opacity-80 uppercase tracking-wider mb-1 whitespace-nowrap">区分</label>
-                        <select id="input-field-type" onchange="markModified()" class="w-full theme-card-sm border rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none cursor-pointer shadow-inner">
-                            <option value="想定" ${m.type==='想定'?'selected':''}>想定</option>
-                            <option value="実績" ${m.type==='実績'?'selected':''}>実績 (※ホームへ即時反映)</option>
+                        <label class="block text-[11px] font-bold opacity-80 mb-1">区分</label>
+                        <select id="input-field-type" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer">
+                            <option value="想定" ${m.type === '想定' ? 'selected' : ''}>想定</option>
+                            <option value="実績" ${m.type === '実績' ? 'selected' : ''}>実績</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold opacity-80 uppercase tracking-wider mb-1 whitespace-nowrap">メモ</label>
-                        <input type="text" id="input-field-memo" value="${m.memo || ''}" oninput="markModified()" class="w-full theme-card-sm border rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none shadow-inner">
+                        <label class="block text-[11px] font-bold opacity-80 mb-1">メモ</label>
+                        <input type="text" id="input-field-memo" value="${m.memo || ''}" placeholder="例：病院代あり" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
                     </div>
-                    <div class="flex justify-end sm:justify-start items-end">
-                        <button onclick="deleteMonth(${currentEditingIndex})" class="bg-rose-500/20 text-rose-500 hover:bg-rose-500/30 text-xs px-3.5 py-2 rounded-xl font-bold transition cursor-pointer shadow-sm whitespace-nowrap">削除</button>
-                    </div>
-                </div>
-
-                <!-- 【STEP 2】手取り（収入）入力 -->
-                <div class="space-y-2">
-                    <h3 class="font-bold text-xs uppercase tracking-wider theme-primary-text whitespace-nowrap">💵 今月の手取り（収入）</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div id="check-card-inc_rIncome" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border shadow-sm transition ${chkRInc ? 'input-checked-card' : ''}">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <input type="checkbox" ${chkRInc ? 'checked' : ''} onchange="toggleCheckItem('inc_rIncome', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
-                                <span class="text-xs font-bold whitespace-nowrap">ゲストA収入</span>
-                            </div>
-                            <input type="text" id="input-field-rIncome" value="${formatNum(m.rIncome)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
-                        </div>
-                        <div id="check-card-inc_hIncome" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border shadow-sm transition ${chkHInc ? 'input-checked-card' : ''}">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <input type="checkbox" ${chkHInc ? 'checked' : ''} onchange="toggleCheckItem('inc_hIncome', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
-                                <span class="text-xs font-bold whitespace-nowrap">ゲストB収入</span>
-                            </div>
-                            <input type="text" id="input-field-hIncome" value="${formatNum(m.hIncome)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
-                        </div>
-                        <div id="check-card-inc_bonus" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border bg-amber-500/15 shadow-sm transition ${chkBonus ? 'input-checked-card' : ''}">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <input type="checkbox" ${chkBonus ? 'checked' : ''} onchange="toggleCheckItem('inc_bonus', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
-                                <span class="text-xs font-bold whitespace-nowrap">🎁 ボーナス</span>
-                            </div>
-                            <input type="text" id="input-field-bonus" value="${formatNum(m.bonus)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
-                        </div>
-                        <div id="check-card-inc_extraInc" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border bg-amber-500/15 shadow-sm transition ${chkExtraInc ? 'input-checked-card' : ''}">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <input type="checkbox" ${chkExtraInc ? 'checked' : ''} onchange="toggleCheckItem('inc_extraInc', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
-                                <span class="text-xs font-bold whitespace-nowrap">✨ 臨時収入</span>
-                            </div>
-                            <input type="text" id="input-field-extraInc" value="${formatNum(m.extraInc)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
-                        </div>
+                    <div class="flex justify-end">
+                        <button onclick="deleteCurrentMonth()" class="bg-rose-500/20 text-rose-600 hover:bg-rose-500/30 text-xs px-3.5 py-2 rounded-xl font-bold cursor-pointer whitespace-nowrap">この月を削除</button>
                     </div>
                 </div>
 
-                <!-- 【STEP 3】支出入力 -->
+                <!-- 貯金見込みサマリー -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="theme-card-sm p-4 rounded-2xl border text-center shadow-sm">
+                        <p class="text-[11px] font-bold opacity-80">今月の収入合計</p>
+                        <p id="live-total-inc" class="text-lg sm:text-2xl font-extrabold theme-primary-text mt-1">¥${curTotals.totalInc.toLocaleString()}</p>
+                        <div id="live-diff-inc" class="mt-1">${prevTotals ? formatDiffBadge(curTotals.totalInc - prevTotals.totalInc, false) : formatDiffBadge(null)}</div>
+                    </div>
+                    <div class="theme-card-sm p-4 rounded-2xl border text-center shadow-sm">
+                        <p class="text-[11px] font-bold opacity-80">今月の支出合計</p>
+                        <p id="live-total-exp" class="text-lg sm:text-2xl font-extrabold theme-deep-text mt-1">¥${curTotals.totalExp.toLocaleString()}</p>
+                        <div id="live-diff-exp" class="mt-1">${prevTotals ? formatDiffBadge(curTotals.totalExp - prevTotals.totalExp, true) : formatDiffBadge(null)}</div>
+                    </div>
+                    <div class="theme-card-sm p-4 rounded-2xl border-2 text-center shadow-md">
+                        <p class="text-[11px] font-bold opacity-80">今月の貯金見込み（収入 − 支出）</p>
+                        <p id="live-saving-estimate" class="text-xl sm:text-3xl font-extrabold mt-1 ${curTotals.saving < 0 ? 'text-rose-500' : 'theme-deep-text'}">¥${curTotals.saving.toLocaleString()}</p>
+                        <div id="live-diff-saving" class="mt-1">${prevTotals ? formatDiffBadge(curTotals.saving - prevTotals.saving, false) : formatDiffBadge(null)}</div>
+                    </div>
+                </div>
+
+                <!-- 収入セクション -->
                 <div class="space-y-2">
-                    <div class="flex justify-between items-center border-b border-current/15 pb-1">
-                        <h3 class="font-bold text-xs uppercase tracking-wider theme-primary-text whitespace-nowrap">🛍️ 支出項目</h3>
-                        <div class="flex gap-2">
-                            <input type="text" id="new-expense-raw-name" placeholder="項目名..." class="theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold shadow-inner">
-                            <button onclick="startAddingExpense()" class="theme-primary-bg text-xs px-3.5 py-2 rounded-xl font-bold shadow-md cursor-pointer whitespace-nowrap">＋ 項目追加</button>
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">💵 収入</h3>
+                        <span class="text-[10px] opacity-75 font-bold">※チェックボックスは割り振り・処理の確認用（自由にON/OFF可）</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${incomeHtml}
+                    </div>
+                </div>
+
+                <!-- 支出セクション -->
+                <div class="space-y-2">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-current/15 pb-2">
+                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🛍️ 支出（メイン口座からの固定費・臨時出費）</h3>
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <input type="text" id="new-expense-raw-name" placeholder="例：病院代..." class="flex-grow sm:flex-initial theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold shadow-inner">
+                            <button onclick="addExpenseCategory()" class="theme-primary-bg text-xs px-3.5 py-2 rounded-xl font-bold shadow-md cursor-pointer whitespace-nowrap">＋ 項目追加</button>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
@@ -2142,913 +826,22 @@
                     </div>
                 </div>
 
-                <!-- 【STEP 4】集計サマリー表示 -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 theme-card-sm p-4 rounded-2xl border text-center shadow-sm">
-                    <div>
-                        <p class="text-[11px] font-bold opacity-80 uppercase tracking-wider whitespace-nowrap">総手取り</p>
-                        <p class="text-xs sm:text-base font-extrabold theme-primary-text mt-1" id="live-total-inc">¥${totalInc.toLocaleString()}</p>
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-bold opacity-80 uppercase tracking-wider whitespace-nowrap">生活費合計</p>
-                        <p class="text-xs sm:text-base font-extrabold theme-deep-text mt-1" id="live-total-exp">¥${totalExp.toLocaleString()}</p>
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-bold opacity-80 uppercase tracking-wider whitespace-nowrap">NISA積立</p>
-                        <input type="text" id="input-field-nisa" value="${formatNum(m.nisa)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-full theme-card-sm border rounded-xl p-2 text-center text-xs sm:text-sm font-extrabold theme-deep-text mt-0.5 focus:outline-none shadow-inner">
-                    </div>
-                    <div>
-                        <p class="text-[11px] font-bold opacity-80 uppercase tracking-wider whitespace-nowrap">今月の貯金</p>
-                        <p class="text-xs sm:text-base font-extrabold theme-deep-text mt-1" id="live-auto-saving">¥${autoSaving.toLocaleString()}</p>
-                    </div>
-                </div>
-
-                <!-- 【STEP 5】口座割り振り -->
-                <div class="space-y-4">
-                    <div id="allocation-check-box" class="theme-card-sm p-4 rounded-2xl space-y-3 border shadow-sm ${isMatched ? 'border-[var(--app-c2)] bg-[var(--app-c2)]/10' : 'border-rose-500 bg-rose-500/10'}">
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                            <h3 class="font-bold text-xs uppercase tracking-wider whitespace-nowrap">
-                                💰 口座割り振りチェック (割り振り計: <span id="live-allocated-sum">¥${allocatedSum.toLocaleString()}</span>)
-                            </h3>
-                            <div id="live-diff-feedback" class="text-xs font-bold">${diffMessage}</div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
-                            ${banksHtml}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 【STEP 6】一番最後の「目標シミュレーション設定（この月の計画値）」エリアにロック解除ボタンを組み込み -->
-                <div class="theme-card-sm p-4 rounded-2xl border space-y-2.5 shadow-sm">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <h3 class="font-bold text-xs theme-primary-text leading-snug min-w-0">🎯 目標シミュレーション設定（この月の計画値）</h3>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${isTargetUnlocked ? 'bg-emerald-500/20 text-emerald-700' : 'bg-slate-500/20 text-slate-700'}">${isTargetUnlocked ? '🔓 解除中' : '🔒 ロック中'}</span>
-                            <button type="button" onclick="toggleMonthEditLock()" id="btn-toggle-month-lock" class="text-[11px] px-2.5 py-1 rounded-xl font-bold transition shadow-sm flex items-center gap-1 cursor-pointer border whitespace-nowrap ${isTargetUnlocked ? 'theme-accent-bg' : 'theme-card-sm'}">
-                                <span>${isTargetUnlocked ? '🔒 ロックする' : '🔓 ロック解除'}</span>
-                            </button>
-                        </div>
-                    </div>
-                    <p class="text-[10px] opacity-80 leading-snug">保存すると「口座」タブの将来予測設定や翌月以降のグラフ予測に連動します。</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="min-w-0">
-                            <label class="block font-bold text-[11px] opacity-90 mb-1 leading-snug">標準毎月貯金額（目標値・円）</label>
-                            <input type="text" id="input-target-saving" value="${formatNum(targetSavingVal)}" ${targetDisabledAttr} onfocus="unformatInput(this)" onblur="formatInput(this); markModified();" oninput="markModified()" class="w-full theme-card-sm rounded-xl p-2.5 text-xs font-bold focus:outline-none border shadow-inner">
-                        </div>
-                        <div class="min-w-0">
-                            <label class="block font-bold text-[11px] opacity-90 mb-1 leading-snug">🎁 ボーナス額（1人あたり・円）</label>
-                            <input type="text" id="input-target-bonus" value="${formatNum(targetBonusVal)}" ${bonusDisabledAttr} onfocus="unformatInput(this)" onblur="formatInput(this); markModified();" oninput="markModified()" class="w-full theme-card-sm rounded-xl p-2.5 text-xs font-bold focus:outline-none border shadow-inner">
-                            <p id="target-bonus-status-note" class="text-[10px] opacity-75 mt-1 leading-snug">${bonusMonthAllowed ? '※1人あたり（6・12月は×2人分）' : '※6月・12月度のみ入力可能'}</p>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- 保存ボタン -->
                 <div class="pt-4 border-t border-current/15 flex justify-end">
-                    <button onclick="saveCurrentMonthForm()" class="theme-primary-bg px-6 py-3 rounded-2xl text-xs font-bold shadow-xl transition cursor-pointer hover:scale-105 min-h-[44px] whitespace-nowrap">
-                        💾 この内容で保存・反映する
+                    <button onclick="saveCurrentMonth()" class="theme-primary-bg px-6 py-3 rounded-2xl text-xs font-bold shadow-xl transition cursor-pointer hover:scale-105 min-h-[44px] whitespace-nowrap">
+                        💾 この内容で保存する
                     </button>
                 </div>
             `;
         }
 
-        function markModified() {
-            isMonthFormModified = true;
-        }
-
-        function updateAllocationRealtimeFeedback() {
-            const rInc = parseNum(document.getElementById('input-field-rIncome')?.value);
-            const hInc = parseNum(document.getElementById('input-field-hIncome')?.value);
-            const bonus = parseNum(document.getElementById('input-field-bonus')?.value);
-            const extraInc = parseNum(document.getElementById('input-field-extraInc')?.value);
-            const totalInc = rInc + hInc + bonus + extraInc;
-
-            let totalExp = 0;
-            appData.expenseCategories.forEach(cat => {
-                totalExp += parseNum(document.getElementById(`input-exp-${cat.id}`)?.value);
-            });
-
-            const nisaAmt = parseNum(document.getElementById('input-field-nisa')?.value);
-            const autoSaving = totalInc - totalExp - nisaAmt;
-
-            let allocatedSum = 0;
-            getAccountNames().forEach(b => {
-                allocatedSum += parseNum(document.getElementById(`input-bank-${b}`)?.value);
-            });
-
-            const diff = allocatedSum - autoSaving;
-            let diffMessage = '';
-            const box = document.getElementById('allocation-check-box');
-
-            if (diff === 0) {
-                diffMessage = `<span class="theme-deep-text font-bold whitespace-nowrap">✨ 割り振り額が完璧に一致しています！</span>`;
-                if (box) box.className = "theme-card-sm p-4 rounded-2xl space-y-3 border border-[var(--app-c2)] bg-[var(--app-c2)]/10 shadow-sm";
-            } else if (diff < 0) {
-                diffMessage = `<span class="text-rose-500 font-bold whitespace-nowrap">⚠️ あと ¥${Math.abs(diff).toLocaleString()} 不足しています</span>`;
-                if (box) box.className = "theme-card-sm p-4 rounded-2xl space-y-3 border border-rose-500 bg-rose-500/10 shadow-sm";
-            } else {
-                diffMessage = `<span class="text-rose-500 font-bold whitespace-nowrap">⚠️ ¥${diff.toLocaleString()} オーバーしています</span>`;
-                if (box) box.className = "theme-card-sm p-4 rounded-2xl space-y-3 border border-rose-500 bg-rose-500/10 shadow-sm";
-            }
-
-            const incEl = document.getElementById('live-total-inc');
-            const expEl = document.getElementById('live-total-exp');
-            const savEl = document.getElementById('live-auto-saving');
-            const sumEl = document.getElementById('live-allocated-sum');
-            const feedEl = document.getElementById('live-diff-feedback');
-
-            if (incEl) incEl.innerText = '¥' + totalInc.toLocaleString();
-            if (expEl) expEl.innerText = '¥' + totalExp.toLocaleString();
-            if (savEl) savEl.innerText = '¥' + autoSaving.toLocaleString();
-            if (sumEl) sumEl.innerText = '¥' + allocatedSum.toLocaleString();
-            if (feedEl) feedEl.innerHTML = diffMessage;
-        }
-
-        function saveCurrentMonthForm() {
-            const m = appData.monthly[currentEditingIndex];
-            if (!m) return;
-
-            const rInc = parseNum(document.getElementById('input-field-rIncome').value);
-            const hInc = parseNum(document.getElementById('input-field-hIncome').value);
-            const bonus = parseNum(document.getElementById('input-field-bonus').value);
-            const extraInc = parseNum(document.getElementById('input-field-extraInc').value);
-            const totalInc = rInc + hInc + bonus + extraInc;
-
-            let totalExp = 0;
-            let newExpenses = {};
-            appData.expenseCategories.forEach(cat => {
-                const val = parseNum(document.getElementById(`input-exp-${cat.id}`).value);
-                newExpenses[cat.id] = val;
-                totalExp += val;
-            });
-
-            const nisaAmt = parseNum(document.getElementById('input-field-nisa').value);
-            const autoSaving = totalInc - totalExp - nisaAmt;
-
-            let newBankAllocs = {};
-            let allocatedSum = 0;
-            getAccountNames().forEach(b => {
-                const val = parseNum(document.getElementById(`input-bank-${b}`).value);
-                newBankAllocs[b] = val;
-                allocatedSum += val;
-            });
-
-            if (allocatedSum !== autoSaving) {
-                alert(`⚠️ 保存エラー: 今月の貯金額（¥${autoSaving.toLocaleString()}）と、口座への割り振り合計（¥${allocatedSum.toLocaleString()}）が一致していません。ぴったり一致させてから保存してください。`);
-                return;
-            }
-
-            const selectedMonthVal = document.getElementById('input-field-month').value;
-            const targetSavingInputVal = parseNum(document.getElementById('input-target-saving')?.value);
-            const targetBonusInputVal = parseNum(document.getElementById('input-target-bonus')?.value);
-
-            const savedTargetSaving = targetSavingInputVal > 0 ? targetSavingInputVal : (parseNum(appData.settings.defaultMonthlySave) || 40000);
-            const savedTargetBonus = isBonusEditableMonth(selectedMonthVal)
-                ? (targetBonusInputVal >= 0 ? targetBonusInputVal : (parseNum(appData.settings.bonusPerPerson) || 300000))
-                : (m.targetBonus !== undefined ? parseNum(m.targetBonus) : (parseNum(appData.settings.bonusPerPerson) || 300000));
-
-            m.month = selectedMonthVal;
-            m.type = document.getElementById('input-field-type').value;
-            m.memo = document.getElementById('input-field-memo').value;
-            m.rIncome = rInc;
-            m.hIncome = hInc;
-            m.bonus = bonus;
-            m.extraInc = extraInc;
-            m.nisa = nisaAmt;
-            delete m.rSaving;
-            delete m.lifeSaving;
-            m.expenses = newExpenses;
-            m.bankAllocations = newBankAllocs;
-
-            m.targetSaving = savedTargetSaving;
-            m.targetBonus = savedTargetBonus;
-            m.isUnlocked = false;
-
-            appData.settings.defaultMonthlySave = savedTargetSaving;
-            if (isBonusEditableMonth(selectedMonthVal) && targetBonusInputVal > 0) {
-                appData.settings.bonusPerPerson = targetBonusInputVal;
-            }
-            syncSettingsToUI();
-
-            isMonthFormModified = false;
-            saveStorage();
+        window.onload = function() {
+            updateHeaderDateBadge();
+            setupDailyRandomTheme();
+            initColorPickupUI();
+            loadStorage();
             updateMonthSelector();
             renderMonthEditor();
-            alert('🎉 今月の収支データと目標シミュレーション設定を保存・反映しました！');
-        }
-
-        function renderHistoryTable() {
-            const tbody = document.getElementById('history-table-body');
-            if (!tbody) return;
-            tbody.innerHTML = '';
-            appData.monthly.forEach((m, idx) => {
-                const totalInc = parseNum(m.rIncome) + parseNum(m.hIncome) + parseNum(m.bonus) + parseNum(m.extraInc);
-                let totalExp = 0;
-                if (m.expenses) for (let v of Object.values(m.expenses)) totalExp += parseNum(v);
-                const nisaAmt = parseNum(m.nisa);
-                const surplus = totalInc - totalExp - nisaAmt;
-
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-current/10 transition font-bold";
-                tr.innerHTML = `
-                    <td class="p-3 whitespace-nowrap">${formatMonthPeriodLabel(m.month, true)}</td>
-                    <td class="p-3 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap ${m.type==='実績'?'bg-emerald-500/25 theme-deep-text':'bg-amber-500/25 theme-primary-text'}">${m.type}</span></td>
-                    <td class="p-3 text-right theme-primary-text whitespace-nowrap">¥${totalInc.toLocaleString()}</td>
-                    <td class="p-3 text-right theme-deep-text whitespace-nowrap">¥${totalExp.toLocaleString()}</td>
-                    <td class="p-3 text-right theme-deep-text whitespace-nowrap">¥${surplus.toLocaleString()}</td>
-                    <td class="p-3 text-center whitespace-nowrap">
-                        <button onclick="if(isMonthFormModified){alert('⚠️ 変更内容が保存されていません。まず保存してください。');return;}isMonthFormModified=false;currentEditingIndex=${idx};if(appData.monthly[currentEditingIndex])appData.monthly[currentEditingIndex].isUnlocked=false;switchTab('input');updateMonthSelector();renderMonthEditor();" class="theme-card-sm px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border shadow-sm whitespace-nowrap">編集</button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function updatePieSelector() {
-            const selector = document.getElementById('pie-month-selector');
-            if (!selector) return;
-            selector.innerHTML = '';
-            appData.monthly.forEach((m, idx) => {
-                const opt = document.createElement('option');
-                opt.value = idx;
-                opt.textContent = `${formatMonthPeriodLabel(m.month)} (${m.type})`;
-                selector.appendChild(opt);
-            });
-        }
-
-        function renderPieChart() {
-            const selector = document.getElementById('pie-month-selector');
-            if (!selector) return;
-            const idx = Number(selector.value) || 0;
-            const m = appData.monthly[idx];
-            if (!m) return;
-
-            const ctx = document.getElementById('expensePieChart');
-            if (!ctx) return;
-            if (pieChart) pieChart.destroy();
-
-            let rawItems = [];
-            let totalExp = 0;
-            appData.expenseCategories.forEach(cat => {
-                const val = parseNum(m.expenses?.[cat.id]);
-                rawItems.push({ label: cat.name, val });
-                totalExp += val;
-            });
-
-            rawItems.sort((a, b) => b.val - a.val);
-
-            const themeObj = colorPickupDatabase.find(t => t.id === currentThemeId) || colorPickupDatabase[0];
-            const darkestHex = getDarkestColor(themeObj.colors);
-            const gradientColors = generateGradientColors(darkestHex, rawItems.length);
-            const canvasCtx = ctx.getContext('2d');
-
-            pieChart = new Chart(canvasCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: rawItems.map(i => i.label),
-                    datasets: [{ 
-                        data: rawItems.map(i => i.val), 
-                        backgroundColor: gradientColors,
-                        borderColor: '#ffffff',
-                        borderWidth: 2
-                    }]
-                },
-                options: { 
-                    responsive: true, 
-                    maintainAspectRatio: false, 
-                    plugins: { 
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    let label = context.label || '';
-                                    let val = context.raw || 0;
-                                    let pct = totalExp > 0 ? ((val / totalExp) * 100).toFixed(1) : 0;
-                                    return ` ${label}: ¥${val.toLocaleString()} (${pct}%)`;
-                                }
-                            }
-                        }
-                    } 
-                }
-            });
-
-            const listContainer = document.getElementById('expense-breakdown-list');
-            if (listContainer) {
-                let listHtml = '';
-                rawItems.forEach((item, i) => {
-                    const pct = totalExp > 0 ? ((item.val / totalExp) * 100).toFixed(1) : 0;
-                    const itemColor = gradientColors[i % gradientColors.length];
-                    listHtml += `
-                        <div class="flex items-center justify-between theme-card-sm p-3 rounded-2xl border text-xs shadow-sm">
-                            <div class="flex items-center gap-2 truncate">
-                                <span class="w-3 h-3 rounded-full shrink-0 shadow-sm" style="background-color: ${itemColor};"></span>
-                                <span class="font-bold truncate">${item.label}</span>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                <span class="opacity-80">${pct}%</span>
-                                <span class="font-bold">¥${item.val.toLocaleString()}</span>
-                            </div>
-                        </div>
-                    `;
-                });
-                listContainer.innerHTML = listHtml;
-            }
-        }
-
-        function toggleAiParserBox() { document.getElementById('ai-parser-box').classList.toggle('hidden'); }
-
-        function toggleArchiveSection() {
-            const box = document.getElementById('archive-content-box');
-            const icon = document.getElementById('archive-toggle-icon');
-            if (box) {
-                box.classList.toggle('hidden');
-                icon.innerText = box.classList.contains('hidden') ? '▼ 展開' : '▲ 折りたたむ';
-            }
-        }
-
-        function toggleTrashSection() {
-            const box = document.getElementById('trash-content-box');
-            const icon = document.getElementById('trash-toggle-icon');
-            if (box) {
-                box.classList.toggle('hidden');
-                icon.innerText = box.classList.contains('hidden') ? '▼ 展開' : '▲ 折りたたむ';
-            }
-        }
-
-        function parseAiTextAndAddEvent() {
-            const rawText = document.getElementById('ai-raw-text').value;
-            if (!rawText.trim()) return;
-            appData.events.push({ name: '予定イベント', date: '2027-12', cost: 100000, status: '予定', memo: rawText });
-            saveStorage();
-            renderEventsTable();
-            toggleAiParserBox();
-            alert('🎉 イベントを追加しました！');
-        }
-
-        function addNewEvent() {
-            appData.events.push({ name: '新しいイベント', date: '2027-04', cost: 100000, status: '予定', memo: '' });
-            saveStorage();
-            renderEventsTable();
-        }
-
-        function updateEventField(index, key, value) {
-            appData.events[index][key] = (key === 'cost') ? parseNum(value) : value;
-            saveStorage();
-            renderEventsTable();
-        }
-
-        function deleteEvent(index) {
-            const ev = appData.events[index];
-            const evName = ev ? ev.name : 'このイベント';
-
-            if (!confirm(`⚠️ 警告: 予定「${evName}」を完全に削除してよろしいですか？`)) {
-                return;
-            }
-
-            appData.events.splice(index, 1);
-            saveStorage();
-            renderEventsTable();
-        }
-
-        function renderEventsTable() {
-            sortEventsChronologically();
-            const tbody = document.getElementById('events-table-body');
-            const cardList = document.getElementById('events-card-list');
-            const archiveTbody = document.getElementById('archive-table-body');
-            const archiveCardList = document.getElementById('archive-card-list');
-            const trashTbody = document.getElementById('trash-table-body');
-            const trashCardList = document.getElementById('trash-card-list');
-            const archiveCountBadge = document.getElementById('archive-count-badge');
-            const trashCountBadge = document.getElementById('trash-count-badge');
-
-            if (!tbody || !cardList) return;
-            
-            tbody.innerHTML = '';
-            cardList.innerHTML = '';
-            if (archiveTbody) archiveTbody.innerHTML = '';
-            if (archiveCardList) archiveCardList.innerHTML = '';
-            if (trashTbody) trashTbody.innerHTML = '';
-            if (trashCardList) trashCardList.innerHTML = '';
-
-            let normalEvents = [];
-            let archiveEvents = [];
-            let trashEvents = [];
-
-            appData.events.forEach((ev, idx) => {
-                if (ev.status === '完了') {
-                    archiveEvents.push({ ev, idx });
-                } else if (ev.status === 'キャンセル') {
-                    trashEvents.push({ ev, idx });
-                } else {
-                    normalEvents.push({ ev, idx });
-                }
-            });
-
-            if (archiveCountBadge) archiveCountBadge.innerText = `${archiveEvents.length}件`;
-            if (trashCountBadge) trashCountBadge.innerText = `${trashEvents.length}件`;
-
-            if (normalEvents.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs opacity-85">進行中の予定はありません。</td></tr>`;
-                cardList.innerHTML = `<div class="theme-card-sm p-6 text-center text-xs opacity-85 rounded-2xl border shadow-sm">進行中の予定はありません。</div>`;
-            } else {
-                normalEvents.forEach(({ ev, idx }) => {
-                    renderSingleEventRow(ev, idx, tbody, cardList, false);
-                });
-            }
-
-            if (archiveEvents.length === 0) {
-                if (archiveTbody) archiveTbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-xs opacity-75">完了した予定はありません。</td></tr>`;
-                if (archiveCardList) archiveCardList.innerHTML = `<div class="theme-card-sm p-4 text-center text-xs opacity-75 rounded-xl border">完了した予定はありません。</div>`;
-            } else {
-                archiveEvents.forEach(({ ev, idx }) => {
-                    renderSingleEventRow(ev, idx, archiveTbody, archiveCardList, true);
-                });
-            }
-
-            if (trashEvents.length === 0) {
-                if (trashTbody) trashTbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-xs opacity-75">キャンセルした予定はありません。</td></tr>`;
-                if (trashCardList) trashCardList.innerHTML = `<div class="theme-card-sm p-4 text-center text-xs opacity-75 rounded-xl border">キャンセルした予定はありません。</div>`;
-            } else {
-                trashEvents.forEach(({ ev, idx }) => {
-                    renderSingleEventRow(ev, idx, trashTbody, trashCardList, true);
-                });
-            }
-        }
-
-        function renderSingleEventRow(ev, index, tableBodyTarget, cardListTarget, isArchivedOrTrash) {
-            const isCompleted = ev.status === '完了';
-            const isCanceled = ev.status === 'キャンセル';
-            let statusBadgeClass = "bg-amber-500/20 text-amber-700";
-            if (isCompleted) statusBadgeClass = "bg-emerald-500/20 text-emerald-700 font-extrabold";
-            if (isCanceled) statusBadgeClass = "bg-rose-500/20 text-rose-700 line-through";
-
-            if (tableBodyTarget) {
-                const tr = document.createElement('tr');
-                tr.className = isCompleted || isCanceled ? "opacity-80" : "";
-                tr.innerHTML = `
-                    <td class="p-2.5"><input type="text" value="${ev.name}" onchange="updateEventField(${index}, 'name', this.value)" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner ${isCompleted ? 'line-through' : ''}"></td>
-                    <td class="p-2.5"><select onchange="updateEventField(${index}, 'date', this.value)" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner truncate">${generateFuture30YearsOptions(ev.date)}</select></td>
-                    <td class="p-2.5"><input type="text" value="${formatNum(ev.cost)}" onfocus="unformatInput(this)" onblur="formatInput(this); updateEventField(${index}, 'cost', this.value);" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs text-right font-bold shadow-inner"></td>
-                    <td class="p-2.5">
-                        <select onchange="updateEventField(${index}, 'status', this.value)" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner ${statusBadgeClass}">
-                            <option value="予定" ${ev.status==='予定'?'selected':''}>⏳ 予定</option>
-                            <option value="完了" ${ev.status==='完了'?'selected':''}>✅ 完了</option>
-                            <option value="キャンセル" ${ev.status==='キャンセル'?'selected':''}>❌ キャンセル</option>
-                        </select>
-                    </td>
-                    <td class="p-2.5"><input type="text" value="${ev.memo || ''}" onchange="updateEventField(${index}, 'memo', this.value)" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner"></td>
-                    <td class="p-2.5 text-center"><button onclick="deleteEvent(${index})" class="text-rose-500 font-bold text-xs p-1 cursor-pointer whitespace-nowrap">削除</button></td>
-                `;
-                tableBodyTarget.appendChild(tr);
-            }
-
-            if (cardListTarget) {
-                const card = document.createElement('div');
-                card.className = `theme-card-sm p-3 rounded-xl border space-y-2 shadow-sm ${isCompleted || isCanceled ? 'opacity-80' : ''}`;
-                card.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <input type="text" value="${ev.name}" onchange="updateEventField(${index}, 'name', this.value)" placeholder="イベント名" class="flex-grow theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner ${isCompleted ? 'line-through' : ''}">
-                        <button onclick="deleteEvent(${index})" class="text-rose-500 hover:text-rose-700 text-xs font-bold p-1 shrink-0 whitespace-nowrap">削除</button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div>
-                            <label class="block text-[10px] opacity-80 mb-0.5 font-bold whitespace-nowrap">予定時期</label>
-                            <select onchange="updateEventField(${index}, 'date', this.value)" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner truncate">${generateFuture30YearsOptions(ev.date)}</select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] opacity-80 mb-0.5 font-bold whitespace-nowrap">予定費用 (円)</label>
-                            <input type="text" value="${formatNum(ev.cost)}" onfocus="unformatInput(this)" onblur="formatInput(this); updateEventField(${index}, 'cost', this.value);" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs text-right font-bold shadow-inner">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div>
-                            <label class="block text-[10px] opacity-80 mb-0.5 font-bold whitespace-nowrap">ステータス</label>
-                            <select onchange="updateEventField(${index}, 'status', this.value)" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner ${statusBadgeClass}">
-                                <option value="予定" ${ev.status==='予定'?'selected':''}>⏳ 予定</option>
-                                <option value="完了" ${ev.status==='完了'?'selected':''}>✅ 完了</option>
-                                <option value="キャンセル" ${ev.status==='キャンセル'?'selected':''}>❌ キャンセル</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] opacity-80 mb-0.5 font-bold whitespace-nowrap">メモ</label>
-                            <input type="text" value="${ev.memo || ''}" onchange="updateEventField(${index}, 'memo', this.value)" class="w-full theme-card-sm border rounded-xl p-2.5 text-xs font-bold shadow-inner">
-                        </div>
-                    </div>
-                `;
-                cardListTarget.appendChild(card);
-            }
-        }
-
-        function getCurrentMonthData() {
-            const actualNowYM = getCurrentActualYM();
-            let mData = appData.monthly.find(m => m.month === actualNowYM && m.type === '実績');
-            if (!mData) {
-                mData = appData.monthly.find(m => m.month === actualNowYM);
-            }
-            if (!mData && appData.monthly.length > 0) {
-                mData = appData.monthly[0];
-            }
-            return mData;
-        }
-
-        function updateCalculations() {
-            const currentMonthData = getCurrentMonthData();
-            const actualNowYM = getCurrentActualYM();
-            const currentYM = currentMonthData ? currentMonthData.month : actualNowYM;
-            
-            const isActual = currentMonthData && currentMonthData.type === '実績' && currentMonthData.month <= actualNowYM;
-            const defaultMonthlySave = parseNum(appData.settings.defaultMonthlySave) || 40000;
-
-            const rInc = isActual ? parseNum(currentMonthData.rIncome) : 210000;
-            const hInc = isActual ? parseNum(currentMonthData.hIncome) : 170000;
-            const bonus = isActual ? parseNum(currentMonthData.bonus) : 0;
-            const extraInc = isActual ? parseNum(currentMonthData.extraInc) : 0;
-            const totalInc = rInc + hInc + bonus + extraInc;
-
-            let exp = 0;
-            if (isActual && currentMonthData && currentMonthData.expenses) {
-                for (let v of Object.values(currentMonthData.expenses)) exp += parseNum(v);
-            } else {
-                exp = 304500;
-            }
-
-            const nisaAmt = isActual && currentMonthData ? parseNum(currentMonthData.nisa) : 20000;
-            const surplus = isActual ? (totalInc - exp - nisaAmt) : defaultMonthlySave;
-
-            let savingAccAlloc = 0;
-            let yutoriAccAlloc = 0;
-
-            if (isActual && currentMonthData && currentMonthData.bankAllocations) {
-                savingAccAlloc = parseNum(currentMonthData.bankAllocations['貯金用(三菱UFJ銀行)']);
-                yutoriAccAlloc = parseNum(currentMonthData.bankAllocations['ゆとり用(イオン銀行)']);
-            } else {
-                savingAccAlloc = defaultMonthlySave;
-                yutoriAccAlloc = Math.max(0, surplus - savingAccAlloc);
-            }
-
-            const gridContainer = document.getElementById('home-kpi-grid');
-            if (gridContainer) {
-                let html = '';
-                
-                appData.bankAccounts.forEach((acc) => {
-                    const accName = typeof acc === 'string' ? acc : acc.name;
-                    let currentMonthAlloc = 0;
-                    if (isActual && currentMonthData && currentMonthData.bankAllocations && currentMonthData.bankAllocations[accName] !== undefined) {
-                        currentMonthAlloc = parseNum(currentMonthData.bankAllocations[accName]);
-                    } else {
-                        currentMonthAlloc = accName === '貯金用(三菱UFJ銀行)' ? defaultMonthlySave : 0;
-                    }
-                    
-                    const allHistory = getAllAccountSavingsHistoryDetails(accName);
-                    const jsonHistory = JSON.stringify(allHistory).replace(/"/g, '&quot;');
-
-                    html += `
-                        <div class="theme-card p-4 sm:p-5 rounded-3xl flex flex-col justify-between space-y-3 shadow-lg">
-                            <div>
-                                <div class="flex flex-col gap-1">
-                                    <p class="text-[11px] sm:text-xs font-bold opacity-80 uppercase tracking-wider truncate">🏦 ${accName}</p>
-                                    <div class="inline-block theme-badge-tone px-2 py-1 rounded-md self-start">${formatMonthPeriodLabel(currentYM, true)}</div>
-                                </div>
-                                <p class="text-lg sm:text-2xl font-extrabold tracking-tight mt-2 theme-primary-text">¥${currentMonthAlloc.toLocaleString()}</p>
-                            </div>
-                            <div class="pt-2 border-t border-current/15 text-[10px] space-y-1">
-                                <div class="opacity-90 font-bold flex justify-between items-center cursor-pointer" onclick="openHistoryModal('${accName.replace(/'/g, "\\'")}', ${jsonHistory})">
-                                    <span class="whitespace-nowrap">過去の積み上げ履歴:</span>
-                                    <span class="text-[9px] theme-primary-text underline font-extrabold whitespace-nowrap">全履歴 🔍</span>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-
-                const nisaDuration = calculateNisaDurationText();
-
-                html += `
-                    <div class="theme-card p-4 sm:p-5 rounded-3xl flex flex-col justify-between shadow-lg space-y-2">
-                        <div>
-                            <div class="flex flex-col gap-1">
-                                <p class="text-[11px] sm:text-xs font-bold opacity-80 uppercase tracking-wider">今月の手取り</p>
-                                <div class="inline-block theme-badge-tone px-2 py-1 rounded-md self-start">${formatMonthPeriodLabel(currentYM, true)}</div>
-                            </div>
-                            <p class="text-lg sm:text-2xl font-extrabold theme-primary-text tracking-tight mt-2">¥${totalInc.toLocaleString()}</p>
-                        </div>
-                        <div class="pt-2 border-t border-current/15 text-[10px] space-y-1 font-bold opacity-90">
-                            <div class="flex justify-between items-center">
-                                <span class="whitespace-nowrap">👤 ゲストA収入:</span>
-                                <span class="whitespace-nowrap">¥${rInc.toLocaleString()}</span>
-                            </div>
-                            <div class="flex justify-between items-center">
-                                <span class="whitespace-nowrap">👤 ゲストB収入:</span>
-                                <span class="whitespace-nowrap">¥${hInc.toLocaleString()}</span>
-                            </div>
-                            ${bonus > 0 ? `
-                            <div class="flex justify-between items-center theme-accent-text">
-                                <span class="whitespace-nowrap">🎁 ボーナス:</span>
-                                <span class="whitespace-nowrap">¥${bonus.toLocaleString()}</span>
-                            </div>` : ''}
-                            ${extraInc > 0 ? `
-                            <div class="flex justify-between items-center theme-accent-text">
-                                <span class="whitespace-nowrap">✨ 臨時収入:</span>
-                                <span class="whitespace-nowrap">¥${extraInc.toLocaleString()}</span>
-                            </div>` : ''}
-                        </div>
-                    </div>
-
-                    <div class="theme-card p-4 sm:p-5 rounded-3xl flex flex-col justify-between shadow-lg">
-                        <div>
-                            <div class="flex flex-col gap-1">
-                                <p class="text-[11px] sm:text-xs font-bold opacity-80 uppercase tracking-wider">今月の生活費</p>
-                                <div class="inline-block theme-badge-tone px-2 py-1 rounded-md self-start">${formatMonthPeriodLabel(currentYM, true)}</div>
-                            </div>
-                            <p class="text-lg sm:text-2xl font-extrabold theme-deep-text tracking-tight mt-2">¥${exp.toLocaleString()}</p>
-                        </div>
-                    </div>
-
-                    <div class="theme-card p-4 sm:p-5 rounded-3xl flex flex-col justify-between shadow-lg space-y-3">
-                        <div>
-                            <div class="flex flex-col gap-1">
-                                <p class="text-[11px] sm:text-xs font-bold opacity-80 uppercase tracking-wider leading-tight">今月のNISA積立</p>
-                                <div class="inline-block theme-badge-tone px-2 py-1 rounded-md self-start">${formatMonthPeriodLabel(currentYM, true)}</div>
-                            </div>
-                            <p class="text-lg sm:text-2xl font-extrabold theme-deep-text tracking-tight mt-2">¥${nisaAmt.toLocaleString()}</p>
-                        </div>
-                        <div class="pt-2 border-t border-current/15">
-                            <span class="inline-block text-[10px] theme-badge-tone font-extrabold px-2.5 py-1 rounded-lg shadow-xs whitespace-nowrap">期間: ${nisaDuration}</span>
-                        </div>
-                    </div>
-
-                    <div class="theme-card p-4 sm:p-5 rounded-3xl flex flex-col justify-between shadow-lg space-y-3">
-                        <div>
-                            <div class="flex flex-col gap-1">
-                                <p class="text-[11px] sm:text-xs font-bold opacity-80 uppercase tracking-wider">今月の貯金</p>
-                                <div class="inline-block theme-badge-tone px-2 py-1 rounded-md self-start">${formatMonthPeriodLabel(currentYM, true)}</div>
-                            </div>
-                            <p class="text-lg sm:text-2xl font-extrabold theme-deep-text tracking-tight mt-2">¥${surplus.toLocaleString()}</p>
-                        </div>
-                        <div class="pt-2 border-t border-current/15 text-[11px] space-y-2 font-bold">
-                            <div class="flex justify-between items-center">
-                                <span class="flex items-center gap-1 truncate"><span class="w-2 h-2 rounded-full theme-primary-bg inline-block shrink-0"></span> 🏦 貯金用 (三菱):</span>
-                                <span class="theme-primary-text font-extrabold shrink-0 whitespace-nowrap">¥${savingAccAlloc.toLocaleString()}</span>
-                            </div>
-                            <div class="flex flex-col items-start gap-1 bg-current/5 p-2 rounded-xl">
-                                <span class="flex items-center gap-1 opacity-90 text-[10px] leading-tight"><span class="w-2 h-2 rounded-full theme-accent-bg inline-block shrink-0"></span> 🏦 ゆとり用<br>(イオン):</span>
-                                <span class="font-extrabold self-end text-xs theme-deep-text whitespace-nowrap">¥${yutoriAccAlloc.toLocaleString()}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                gridContainer.innerHTML = html;
-            }
-        }
-
-        function renderCharts() {
-            const themeObj = colorPickupDatabase.find(t => t.id === currentThemeId) || colorPickupDatabase[0];
-            const colors = themeObj.colors;
-            const primaryHex = colors[1] || '#4DB6AC';
-            const accentHex = colors[3] || '#FFBACD';
-
-            const chart1El = document.getElementById('cashFlowChart');
-            if (chart1El) {
-                if (cashChart) cashChart.destroy();
-                let labels = [], actualBalanceData = [], estimatedBalanceData = [], eventBarData = [];
-                
-                let initialBal = getAccountInitialBalance('貯金用(三菱UFJ銀行)');
-                let runningActual = initialBal;
-                let runningEstimated = initialBal;
-
-                const defaultMonthlySave = parseNum(appData.settings.defaultMonthlySave) || 40000;
-                const bonusPerPerson = parseNum(appData.settings.bonusPerPerson) || 300000;
-
-                const actualNowYM = getCurrentActualYM();
-
-                let monthlyDataMap = {};
-                if (appData.monthly) {
-                    appData.monthly.forEach(m => {
-                        let savingAllocAmt = 0;
-                        if (m.bankAllocations && m.bankAllocations['貯金用(三菱UFJ銀行)'] !== undefined) {
-                            savingAllocAmt = parseNum(m.bankAllocations['貯金用(三菱UFJ銀行)']);
-                        } else {
-                            savingAllocAmt = defaultMonthlySave;
-                        }
-
-                        monthlyDataMap[m.month] = { 
-                            saving: savingAllocAmt, 
-                            type: m.type,
-                            targetSaving: m.targetSaving !== undefined ? parseNum(m.targetSaving) : defaultMonthlySave,
-                            targetBonus: m.targetBonus !== undefined ? parseNum(m.targetBonus) : bonusPerPerson
-                        };
-                    });
-                }
-
-                let eventMap = {};
-                if (appData.events) {
-                    appData.events.forEach(ev => {
-                        if (ev.date && ev.cost && ev.status !== 'キャンセル') {
-                            eventMap[ev.date] = (eventMap[ev.date] || 0) + parseNum(ev.cost);
-                        }
-                    });
-                }
-
-                let allYms = new Set(['2027-01']);
-                if (appData.monthly) appData.monthly.forEach(m => allYms.add(m.month));
-                if (appData.events) appData.events.forEach(ev => { if (ev.date) allYms.add(ev.date); });
-
-                let curY = 2027;
-                let curM = 1;
-                for (let i = 0; i < 60; i++) {
-                    curM += 1;
-                    if (curM > 12) { curM = 1; curY++; }
-                    const mmStr = String(curM).padStart(2, '0');
-                    const ymKey = `${curY}-${mmStr}`;
-                    allYms.add(ymKey);
-                }
-
-                let sortedYms = Array.from(allYms).sort((a, b) => a.localeCompare(b));
-
-                let activeTargetSave = defaultMonthlySave;
-                let activeTargetBonusPerson = bonusPerPerson;
-
-                sortedYms.forEach((ymKey, idx) => {
-                    let [y, m] = ymKey.split('-').map(Number);
-                    const isTargetLabel = (ymKey === '2027-01' || m === 1 || m === 4 || m === 7 || m === 10);
-                    labels.push(isTargetLabel ? `${y}年${m}月` : '');
-
-                    let stepEvCost = eventMap[ymKey] || 0;
-                    const mData = monthlyDataMap[ymKey];
-
-                    if (mData) {
-                        if (mData.targetSaving !== undefined) activeTargetSave = mData.targetSaving;
-                        if (mData.targetBonus !== undefined) activeTargetBonusPerson = mData.targetBonus;
-                    }
-
-                    let stepTargetSave = activeTargetSave;
-                    let stepTargetBonusTwo = activeTargetBonusPerson * 2;
-
-                    let estimatedStep = stepTargetSave;
-                    if ((m === 6 || m === 12) && stepTargetBonusTwo > 0) {
-                        estimatedStep += stepTargetBonusTwo;
-                    }
-                    runningEstimated += (estimatedStep - stepEvCost);
-                    estimatedBalanceData.push(runningEstimated);
-
-                    if (mData && mData.type === '実績' && ymKey <= actualNowYM) {
-                        runningActual += (mData.saving - stepEvCost);
-                        actualBalanceData.push(runningActual);
-                    } else if (idx === 0 && ymKey <= actualNowYM) {
-                        actualBalanceData.push(initialBal);
-                    } else {
-                        actualBalanceData.push(null);
-                    }
-
-                    eventBarData.push(stepEvCost);
-                });
-
-                globalChartDataStore = {
-                    yms: sortedYms,
-                    actuals: actualBalanceData,
-                    estimates: estimatedBalanceData,
-                    events: eventBarData,
-                    monthlyMap: monthlyDataMap
-                };
-
-                updateChartMonthDropdown(sortedYms);
-
-                const ctx1 = chart1El.getContext('2d');
-
-                cashChart = new Chart(ctx1, {
-                    data: {
-                        labels: labels,
-                        datasets: [
-                            { 
-                                type: 'line',
-                                label: '実績 (貯金用)', 
-                                data: actualBalanceData, 
-                                borderColor: primaryHex, 
-                                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                                borderWidth: 3, 
-                                fill: { target: 1, above: 'rgba(16, 185, 129, 0.2)', below: 'rgba(244, 63, 94, 0.25)' },
-                                tension: 0.25,
-                                pointBackgroundColor: primaryHex,
-                                pointBorderColor: '#ffffff',
-                                pointBorderWidth: 2.5,
-                                pointRadius: 6,
-                                pointHoverRadius: 9,
-                                spanGaps: false,
-                                z: 10
-                            },
-                            { 
-                                type: 'line',
-                                label: '目標推定値', 
-                                data: estimatedBalanceData, 
-                                borderColor: '#64748B', 
-                                borderDash: [6, 4],
-                                borderWidth: 2, 
-                                fill: false, 
-                                tension: 0.25,
-                                pointBackgroundColor: '#64748B',
-                                pointBorderColor: '#ffffff',
-                                pointBorderWidth: 2,
-                                pointRadius: 5,
-                                pointHoverRadius: 8,
-                                z: 5
-                            },
-                            {
-                                type: 'bar',
-                                label: '予定費用 (円)',
-                                data: eventBarData,
-                                backgroundColor: accentHex,
-                                borderColor: primaryHex,
-                                borderWidth: 1,
-                                borderRadius: 4,
-                                categoryPercentage: 1.0,
-                                barPercentage: 1.0,
-                                yAxisID: 'y',
-                                z: 1
-                            }
-                        ]
-                    },
-                    options: { 
-                        responsive: true, 
-                        maintainAspectRatio: false,
-                        onClick: function(evt, elements) {
-                            if (elements && elements.length > 0) {
-                                const index = elements[0].index;
-                                const targetYM = sortedYms[index];
-                                if (targetYM) {
-                                    const selector = document.getElementById('chart-month-selector');
-                                    if (selector) selector.value = targetYM;
-                                    openPredictionModal(targetYM);
-                                }
-                            }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: false,
-                                ticks: { 
-                                    font: { family: "'Plus Jakarta Sans', 'Noto Sans JP', sans-serif", size: 11, weight: 'bold' },
-                                    callback: function(value) { return '¥' + (value / 10000).toLocaleString() + '万'; }
-                                },
-                                grid: { color: 'rgba(0, 0, 0, 0.08)' }
-                            },
-                            x: {
-                                offset: true,
-                                ticks: { 
-                                    font: { family: "'Plus Jakarta Sans', 'Noto Sans JP', sans-serif", size: 9, weight: 'bold' },
-                                    maxRotation: 45,
-                                    minRotation: 45,
-                                    autoSkip: false
-                                },
-                                grid: { display: true, drawTicks: true, color: 'rgba(0, 0, 0, 0.08)' }
-                            }
-                        },
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: {
-                                callbacks: {
-                                    title: function(context) {
-                                        const idx = context[0].dataIndex;
-                                        return sortedYms[idx] ? formatMonthPeriodLabel(sortedYms[idx]) + ' （※タップで計算詳細）' : '';
-                                    },
-                                    afterBody: function(context) {
-                                        const idx = context[0].dataIndex;
-                                        const actVal = actualBalanceData[idx];
-                                        const estVal = estimatedBalanceData[idx];
-                                        if (actVal !== null && actVal !== undefined) {
-                                            const diff = actVal - estVal;
-                                            const diffStr = diff >= 0 ? `＋¥${diff.toLocaleString()} (上振れ)` : `¥${diff.toLocaleString()} (赤字)`;
-                                            return [`--- 差額分析 ---`, `目標推定値: ¥${estVal.toLocaleString()}`, `計画との差額: ${diffStr}`];
-                                        }
-                                        return [`目標推定値: ¥${estVal.toLocaleString()}`];
-                                    }
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-        }
-
-        function updateChartMonthDropdown(yms) {
-            const selector = document.getElementById('chart-month-selector');
-            if (!selector) return;
-            const currentSelected = selector.value || getCurrentActualYM();
-            
-            let opts = '';
-            yms.forEach(ym => {
-                const labelText = formatMonthPeriodLabel(ym);
-                opts += `<option value="${ym}" ${ym === currentSelected ? 'selected' : ''}>${labelText}</option>`;
-            });
-            selector.innerHTML = opts;
-        }
-
-        function resetChartMonthSelector() {
-            const selector = document.getElementById('chart-month-selector');
-            if (!selector) return;
-            const targetYM = getCurrentActualYM();
-            selector.value = targetYM;
-        }
-
-        window.onload = function() { 
-            loadStorage();
         };
     </script>
 </body>
