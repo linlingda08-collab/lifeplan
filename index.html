@@ -188,14 +188,35 @@
                     </div>
                 </div>
 
-                <!-- 将来推移グラフ (100歳まで横スクロール SVG) -->
+                <!-- 将来推移グラフ (Y軸固定＋節目ジャンプ＋タップ詳細＋100歳まで横スクロール) -->
                 <div class="theme-card-sm p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="font-bold text-xs sm:text-sm theme-primary-text">📈 貯金推移グラフ</h3>
                         <span id="home-graph-range-badge" class="text-[11px] font-bold opacity-75"></span>
                     </div>
-                    <div id="home-graph-scroll-container" class="w-full overflow-x-auto custom-scrollbar">
-                        <div id="home-projection-chart"></div>
+
+                    <!-- 節目ジャンプボタン -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[10px] font-bold opacity-70 mr-1">ジャンプ:</span>
+                        <button onclick="scrollGraphToAge(27)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">現在</button>
+                        <button onclick="scrollGraphToAge(30)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">30歳</button>
+                        <button onclick="scrollGraphToAge(40)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">40歳</button>
+                        <button onclick="scrollGraphToAge(50)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">50歳</button>
+                        <button onclick="scrollGraphToAge(65)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">65歳</button>
+                        <button onclick="scrollGraphToAge(100)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">100歳</button>
+                    </div>
+
+                    <!-- タップ詳細バー -->
+                    <div id="home-graph-inspect-bar" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <span class="opacity-75">グラフをタップすると、その月の詳細を表示します</span>
+                    </div>
+
+                    <!-- 固定Y軸＋横スクロール本体 -->
+                    <div class="relative flex w-full">
+                        <div id="home-graph-y-axis" class="shrink-0 w-[68px] bg-white/95 z-10 border-r border-slate-200"></div>
+                        <div id="home-graph-scroll-container" class="flex-1 overflow-x-auto custom-scrollbar">
+                            <div id="home-projection-chart"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -273,11 +294,10 @@
                     </div>
                 </div>
 
-                <!-- カスタムアイコン設定（iPhone写真選択＋背景透過） -->
+                <!-- カスタムアイコン設定（iPhone写真選択＋背景透過＋サイズ調整＋投げ縄削除） -->
                 <div class="theme-card-sm p-5 rounded-2xl border space-y-4 shadow-sm">
                     <div>
-                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🖼️ カスタムアイコン設定（背景透過対応）</h3>
-                        <p class="text-[11px] opacity-75 mt-0.5">写真を選ぶと透過調整画面が開きます。キャラクターだけ切り抜いて設定できます。</p>
+                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🖼️ カスタムアイコン設定（背景透過・サイズ調整対応）</h3>
                     </div>
                     <div id="custom-icons-list" class="space-y-2.5"></div>
                     <input type="file" id="icon-file-input" accept="image/*" class="hidden" onchange="onIconFileSelected(event)">
@@ -287,22 +307,33 @@
 
     </main>
 
-    <!-- 背景透過モーダル -->
+    <!-- 背景透過・サイズ調整・投げ縄削除モーダル -->
     <div id="icon-transparent-modal" class="hidden fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="theme-card w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-current/15 pb-2.5">
-                <h3 id="modal-icon-title" class="font-bold text-sm theme-primary-text">背景透過の調整</h3>
+        <div class="theme-card w-full max-w-md rounded-3xl p-5 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-current/15 pb-2">
+                <h3 id="modal-icon-title" class="font-bold text-sm theme-primary-text">アイコン編集</h3>
                 <button onclick="closeIconModal()" class="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">✕ 閉じる</button>
             </div>
 
-            <div class="space-y-2">
-                <p class="text-[11px] font-bold opacity-80">プレビュー（画像をタップするとその色を背景として透過）</p>
-                <div class="checkerboard-bg rounded-2xl border border-slate-300 p-3 flex items-center justify-center">
-                    <canvas id="icon-preview-canvas" width="200" height="200" onclick="pickBgColorFromCanvas(event)" class="w-44 h-44 rounded-xl cursor-crosshair object-contain"></canvas>
+            <!-- モード切替 -->
+            <div class="flex items-center gap-2">
+                <button id="mode-btn-color" onclick="setIconEditMode('color')" class="flex-1 py-1.5 rounded-xl text-[11px] font-bold theme-primary-bg cursor-pointer">
+                    ① 色指定で透過
+                </button>
+                <button id="mode-btn-lasso" onclick="setIconEditMode('lasso')" class="flex-1 py-1.5 rounded-xl text-[11px] font-bold bg-slate-200 text-slate-800 cursor-pointer">
+                    ② 囲って削除
+                </button>
+            </div>
+
+            <div class="space-y-1.5">
+                <p id="icon-edit-hint" class="text-[11px] font-bold opacity-80">画像をタップするとその色を背景として透過します</p>
+                <div class="checkerboard-bg rounded-2xl border border-slate-300 p-2 flex items-center justify-center">
+                    <canvas id="icon-preview-canvas" width="200" height="200" class="w-48 h-48 rounded-xl cursor-crosshair touch-none"></canvas>
                 </div>
             </div>
 
-            <div class="space-y-2">
+            <!-- 透過しきい値 -->
+            <div class="space-y-1">
                 <div class="flex items-center justify-between text-[11px] font-bold">
                     <label for="bg-tolerance-slider">透過しきい値（範囲の広さ）</label>
                     <span id="bg-tolerance-value">38</span>
@@ -310,12 +341,26 @@
                 <input id="bg-tolerance-slider" type="range" min="5" max="120" value="38" oninput="reprocessIconCanvas()" class="w-full accent-teal-600 cursor-pointer">
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-1">
-                <button onclick="autoDetectCornerBg()" class="theme-card-sm px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">
-                    四隅から自動透過
-                </button>
+            <!-- 大きさ（拡大・縮小） -->
+            <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                    <label for="icon-scale-slider">大きさ（拡大・縮小）</label>
+                    <span id="icon-scale-value">100%</span>
+                </div>
+                <input id="icon-scale-slider" type="range" min="50" max="180" value="100" oninput="updateIconScaleValue(); reprocessIconCanvas();" class="w-full accent-teal-600 cursor-pointer">
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="autoDetectCornerBg()" class="theme-card-sm px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">
+                        四隅自動透過
+                    </button>
+                    <button id="btn-lasso-undo" onclick="undoLassoDelete()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer disabled:opacity-40" disabled>
+                        1手戻す
+                    </button>
+                </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="closeIconModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-800 cursor-pointer">キャンセル</button>
+                    <button onclick="closeIconModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-800 cursor-pointer">キャンセル</button>
                     <button onclick="applyProcessedIcon()" class="theme-primary-bg px-4 py-2 rounded-xl text-xs font-bold shadow-md cursor-pointer">反映する</button>
                 </div>
             </div>
@@ -415,8 +460,7 @@
             { id: 'hComm', name: '📞 陽奈通信費' }
         ];
 
-        // 仮置きボーナス（将来は実績ボーナス平均へ移行し、この仮置き値は平均計算に含めない）
-        const ASSUMED_BONUS_PER_MONTH = 600000; // 凌大30万 + 陽奈30万
+        const ASSUMED_BONUS_PER_MONTH = 600000;
 
         let currentThemeId = 1;
         let currentEditingIndex = 0;
@@ -424,10 +468,18 @@
         let hasUnsavedChanges = false;
         let lastDateKey = '';
 
-        // 背景透過モーダル用
+        // グラフ保持用
+        let lastGraphPoints = [];
+        const GRAPH_PX_PER_MONTH = 14;
+
+        // 背景透過・サイズ調整・投げ縄削除モーダル用
         let activeIconTargetKey = null;
-        let sourceIconImageData = null; // { width, height, data: Uint8ClampedArray }
-        let selectedBgRgb = null; // { r, g, b }
+        let sourceIconImg = null;
+        let selectedBgRgb = null;
+        let iconEditMode = 'color'; // 'color' | 'lasso'
+        let lassoHistory = []; // Array of array of points [{x,y},...]
+        let isDrawingLasso = false;
+        let currentLassoPath = [];
 
         let appData = {
             homeBalance: 0,
@@ -598,7 +650,7 @@
             }
         });
 
-        /* ================= THEME (PRESERVED) ================= */
+        /* ================= THEME ================= */
         function setupDailyRandomTheme() {
             const todayStr = getTodayKey();
             const savedDate = localStorage.getItem('theme_selected_date');
@@ -687,7 +739,7 @@
             root.style.setProperty('--app-bg', `linear-gradient(135deg, ${c1} 0%, #ffffff 100%)`);
         }
 
-        /* ================= CUSTOM ICONS & BACKGROUND REMOVAL ================= */
+        /* ================= CUSTOM ICONS, SCALE & LASSO ERASE ================= */
         function renderCustomIconsSettings() {
             const listEl = document.getElementById('custom-icons-list');
             if (!listEl) return;
@@ -754,6 +806,40 @@
             applyCustomIconsToUI();
         }
 
+        function setIconEditMode(mode) {
+            iconEditMode = mode;
+            const colorBtn = document.getElementById('mode-btn-color');
+            const lassoBtn = document.getElementById('mode-btn-lasso');
+            const hintEl = document.getElementById('icon-edit-hint');
+            if (mode === 'color') {
+                colorBtn.className = 'flex-1 py-1.5 rounded-xl text-[11px] font-bold theme-primary-bg cursor-pointer';
+                lassoBtn.className = 'flex-1 py-1.5 rounded-xl text-[11px] font-bold bg-slate-200 text-slate-800 cursor-pointer';
+                if (hintEl) hintEl.textContent = '画像をタップするとその色を背景として透過します';
+            } else {
+                colorBtn.className = 'flex-1 py-1.5 rounded-xl text-[11px] font-bold bg-slate-200 text-slate-800 cursor-pointer';
+                lassoBtn.className = 'flex-1 py-1.5 rounded-xl text-[11px] font-bold theme-primary-bg cursor-pointer';
+                if (hintEl) hintEl.textContent = '指やマウスで囲んだ範囲内を透明にして削除します';
+            }
+        }
+
+        function updateIconScaleValue() {
+            const val = document.getElementById('icon-scale-slider')?.value || 100;
+            const el = document.getElementById('icon-scale-value');
+            if (el) el.textContent = `${val}%`;
+        }
+
+        function updateUndoBtnState() {
+            const btn = document.getElementById('btn-lasso-undo');
+            if (btn) btn.disabled = lassoHistory.length === 0;
+        }
+
+        function undoLassoDelete() {
+            if (lassoHistory.length === 0) return;
+            lassoHistory.pop();
+            updateUndoBtnState();
+            reprocessIconCanvas();
+        }
+
         function onIconFileSelected(event) {
             const file = event.target.files?.[0];
             if (!file || !activeIconTargetKey) return;
@@ -762,32 +848,19 @@
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
-                    const size = 200;
-                    const offCanvas = document.createElement('canvas');
-                    offCanvas.width = size;
-                    offCanvas.height = size;
-                    const ctx = offCanvas.getContext('2d');
-                    ctx.clearRect(0, 0, size, size);
+                    sourceIconImg = img;
+                    lassoHistory = [];
+                    updateUndoBtnState();
+                    setIconEditMode('color');
 
-                    const scale = Math.min(size / img.width, size / img.height);
-                    const dw = img.width * scale;
-                    const dh = img.height * scale;
-                    const dx = (size - dw) / 2;
-                    const dy = (size - dh) / 2;
-                    ctx.drawImage(img, dx, dy, dw, dh);
-
-                    const imgData = ctx.getImageData(0, 0, size, size);
-                    sourceIconImageData = {
-                        width: size,
-                        height: size,
-                        data: new Uint8ClampedArray(imgData.data)
-                    };
+                    document.getElementById('bg-tolerance-slider').value = 38;
+                    document.getElementById('icon-scale-slider').value = 100;
+                    updateIconScaleValue();
 
                     const targetMeta = ICON_TARGETS.find(t => t.key === activeIconTargetKey);
                     const titleEl = document.getElementById('modal-icon-title');
-                    if (titleEl && targetMeta) titleEl.textContent = `${targetMeta.label} の背景透過`;
+                    if (titleEl && targetMeta) titleEl.textContent = `${targetMeta.label} の編集`;
 
-                    document.getElementById('bg-tolerance-slider').value = 38;
                     autoDetectCornerBg();
                     document.getElementById('icon-transparent-modal').classList.remove('hidden');
                 };
@@ -796,20 +869,87 @@
             reader.readAsDataURL(file);
         }
 
+        function getCanvasPointFromPointer(canvas, event) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+                y: ((event.clientY - rect.top) / rect.height) * canvas.height
+            };
+        }
+
+        function initIconCanvasPointerEvents() {
+            const canvas = document.getElementById('icon-preview-canvas');
+            if (!canvas) return;
+
+            canvas.addEventListener('pointerdown', (e) => {
+                if (!sourceIconImg) return;
+                const pt = getCanvasPointFromPointer(canvas, e);
+                if (iconEditMode === 'color') {
+                    const ctx = canvas.getContext('2d');
+                    const d = ctx.getImageData(Math.floor(pt.x), Math.floor(pt.y), 1, 1).data;
+                    selectedBgRgb = { r: d[0], g: d[1], b: d[2] };
+                    reprocessIconCanvas();
+                } else {
+                    isDrawingLasso = true;
+                    currentLassoPath = [pt];
+                    canvas.setPointerCapture(e.pointerId);
+                }
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (!isDrawingLasso || iconEditMode !== 'lasso') return;
+                const pt = getCanvasPointFromPointer(canvas, e);
+                currentLassoPath.push(pt);
+                reprocessIconCanvas();
+                const ctx = canvas.getContext('2d');
+                ctx.save();
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                currentLassoPath.forEach((p, idx) => {
+                    if (idx === 0) ctx.moveTo(p.x, p.y);
+                    else ctx.lineTo(p.x, p.y);
+                });
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            const finishLasso = () => {
+                if (!isDrawingLasso) return;
+                isDrawingLasso = false;
+                if (currentLassoPath.length >= 3) {
+                    lassoHistory.push([...currentLassoPath]);
+                    updateUndoBtnState();
+                }
+                currentLassoPath = [];
+                reprocessIconCanvas();
+            };
+            canvas.addEventListener('pointerup', finishLasso);
+            canvas.addEventListener('pointercancel', finishLasso);
+        }
+
         function autoDetectCornerBg() {
-            if (!sourceIconImageData) return;
-            const { width, height, data } = sourceIconImageData;
+            if (!sourceIconImg) return;
+            const size = 200;
+            const off = document.createElement('canvas');
+            off.width = size;
+            off.height = size;
+            const octx = off.getContext('2d');
+            const scale = Math.min(size / sourceIconImg.width, size / sourceIconImg.height);
+            const dw = sourceIconImg.width * scale;
+            const dh = sourceIconImg.height * scale;
+            octx.drawImage(sourceIconImg, (size - dw) / 2, (size - dh) / 2, dw, dh);
+            const data = octx.getImageData(0, 0, size, size).data;
             const corners = [
                 0,
-                (width - 1) * 4,
-                (height - 1) * width * 4,
-                ((height - 1) * width + (width - 1)) * 4
+                (size - 1) * 4,
+                (size - 1) * size * 4,
+                ((size - 1) * size + (size - 1)) * 4
             ];
             let r = 0, g = 0, b = 0;
             corners.forEach(idx => {
-                r += data[idx];
-                g += data[idx + 1];
-                b += data[idx + 2];
+                r += data[idx]; g += data[idx + 1]; b += data[idx + 2];
             });
             selectedBgRgb = {
                 r: Math.round(r / corners.length),
@@ -819,49 +959,66 @@
             reprocessIconCanvas();
         }
 
-        function pickBgColorFromCanvas(event) {
-            if (!sourceIconImageData) return;
-            const canvas = document.getElementById('icon-preview-canvas');
-            const rect = canvas.getBoundingClientRect();
-            const x = Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width);
-            const y = Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height);
-            const idx = (y * canvas.width + x) * 4;
-            const d = sourceIconImageData.data;
-            selectedBgRgb = { r: d[idx], g: d[idx + 1], b: d[idx + 2] };
-            reprocessIconCanvas();
-        }
-
         function reprocessIconCanvas() {
-            if (!sourceIconImageData || !selectedBgRgb) return;
+            if (!sourceIconImg) return;
             const canvas = document.getElementById('icon-preview-canvas');
             const ctx = canvas.getContext('2d');
+            const size = canvas.width;
             const tol = Number(document.getElementById('bg-tolerance-slider')?.value || 38);
+            const scalePct = Number(document.getElementById('icon-scale-slider')?.value || 100);
             document.getElementById('bg-tolerance-value').textContent = tol;
 
-            const { width, height, data } = sourceIconImageData;
-            const out = ctx.createImageData(width, height);
-            const od = out.data;
+            ctx.clearRect(0, 0, size, size);
+            const baseScale = Math.min(size / sourceIconImg.width, size / sourceIconImg.height) * (scalePct / 100);
+            const dw = sourceIconImg.width * baseScale;
+            const dh = sourceIconImg.height * baseScale;
+            const dx = (size - dw) / 2;
+            const dy = (size - dh) / 2;
+            ctx.drawImage(sourceIconImg, dx, dy, dw, dh);
 
-            for (let i = 0; i < data.length; i += 4) {
-                const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
-                const dist = Math.hypot(r - selectedBgRgb.r, g - selectedBgRgb.g, b - selectedBgRgb.b);
-                if (dist <= tol) {
-                    od[i] = r; od[i + 1] = g; od[i + 2] = b; od[i + 3] = 0;
-                } else if (dist <= tol * 1.35) {
-                    const ratio = (dist - tol) / (tol * 0.35);
-                    od[i] = r; od[i + 1] = g; od[i + 2] = b; od[i + 3] = Math.round(a * ratio);
-                } else {
-                    od[i] = r; od[i + 1] = g; od[i + 2] = b; od[i + 3] = a;
+            if (selectedBgRgb) {
+                const imgData = ctx.getImageData(0, 0, size, size);
+                const d = imgData.data;
+                for (let i = 0; i < d.length; i += 4) {
+                    const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+                    if (a === 0) continue;
+                    const dist = Math.hypot(r - selectedBgRgb.r, g - selectedBgRgb.g, b - selectedBgRgb.b);
+                    if (dist <= tol) {
+                        d[i + 3] = 0;
+                    } else if (dist <= tol * 1.35) {
+                        const ratio = (dist - tol) / (tol * 0.35);
+                        d[i + 3] = Math.round(a * ratio);
+                    }
                 }
+                ctx.putImageData(imgData, 0, 0);
             }
-            ctx.putImageData(out, 0, 0);
+
+            // 投げ縄で囲んだ範囲内を削除
+            if (lassoHistory.length > 0) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-out';
+                lassoHistory.forEach(path => {
+                    ctx.beginPath();
+                    path.forEach((p, idx) => {
+                        if (idx === 0) ctx.moveTo(p.x, p.y);
+                        else ctx.lineTo(p.x, p.y);
+                    });
+                    ctx.closePath();
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
         }
 
         function closeIconModal() {
             document.getElementById('icon-transparent-modal').classList.add('hidden');
             activeIconTargetKey = null;
-            sourceIconImageData = null;
+            sourceIconImg = null;
             selectedBgRgb = null;
+            lassoHistory = [];
+            currentLassoPath = [];
+            isDrawingLasso = false;
+            updateUndoBtnState();
         }
 
         function applyProcessedIcon() {
@@ -1028,7 +1185,7 @@
                 .reduce((sum, ev) => sum + parseNum(ev.amount), 0);
         }
 
-        /* ================= HOME SIMULATION (100歳までスクロール) ================= */
+        /* ================= HOME SIMULATION (固定Y軸・ジャンプ・タップ詳細) ================= */
         function saveHomeBalance() {
             const input = document.getElementById('home-current-balance-input');
             if (!input) return;
@@ -1051,6 +1208,29 @@
         function getAssumedBonusForMonth(ymStr) {
             const monthNum = Number(ymStr.split('-')[1]);
             return (monthNum === 6 || monthNum === 12) ? ASSUMED_BONUS_PER_MONTH : 0;
+        }
+
+        function scrollGraphToAge(age) {
+            const scrollEl = document.getElementById('home-graph-scroll-container');
+            if (!scrollEl) return;
+            const monthIdx = Math.max(0, Math.min(MAX_FORECAST_MONTHS, (age - AGE_CURRENT) * 12));
+            const tx = 16 + monthIdx * GRAPH_PX_PER_MONTH;
+            const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.35);
+            scrollEl.scrollTo({ left: desiredLeft, behavior: 'smooth' });
+        }
+
+        function inspectGraphPoint(idx) {
+            const p = lastGraphPoints[idx];
+            const bar = document.getElementById('home-graph-inspect-bar');
+            if (!p || !bar) return;
+            const eventText = p.eventExpense > 0
+                ? `<span class="text-rose-500">予定支出: -¥${p.eventExpense.toLocaleString()}</span>`
+                : `<span class="opacity-60">予定支出: なし</span>`;
+            bar.innerHTML = `
+                <span>${p.label}（${p.age}歳）</span>
+                <span class="theme-deep-text">予測残高: ¥${p.value.toLocaleString()}</span>
+                ${eventText}
+            `;
         }
 
         function renderHomeSimulation(shouldScrollToTarget = false) {
@@ -1083,12 +1263,12 @@
             const points = [];
             let runningBalance = startBalance;
 
-            // 27歳〜100歳（876ヶ月分）を全生成
             for (let i = 0; i <= MAX_FORECAST_MONTHS; i++) {
                 const ym = addMonthsYM(baseYM, i);
+                let eventExpense = 0;
                 if (i > 0) {
                     const bonus = getAssumedBonusForMonth(ym);
-                    const eventExpense = getEventExpenseForMonth(ym);
+                    eventExpense = getEventExpenseForMonth(ym);
                     runningBalance += avgMonthlySaving + bonus - eventExpense;
                 }
                 const age = AGE_CURRENT + Math.floor(i / 12);
@@ -1097,9 +1277,11 @@
                     ym,
                     age,
                     label: formatYMShort(ym),
-                    value: roundToHundred(runningBalance)
+                    value: roundToHundred(runningBalance),
+                    eventExpense
                 });
             }
+            lastGraphPoints = points;
 
             const targetPoint = points[targetIndex];
             const lastPoint = points[points.length - 1];
@@ -1122,21 +1304,18 @@
             }
 
             renderProjectionSVG(points, targetIndex, shouldScrollToTarget);
+            inspectGraphPoint(targetIndex);
         }
 
         function renderProjectionSVG(points, targetIndex, shouldScrollToTarget) {
+            const yAxisEl = document.getElementById('home-graph-y-axis');
             const container = document.getElementById('home-projection-chart');
             const scrollEl = document.getElementById('home-graph-scroll-container');
-            if (!container || points.length === 0) return;
+            if (!container || !yAxisEl || points.length === 0) return;
 
-            const pxPerMonth = 14; // 876ヶ月 ≒ 12,264px の横スクロールグラフ
-            const padLeft = 74;
-            const padRight = 48;
-            const width = padLeft + padRight + (points.length - 1) * pxPerMonth;
             const height = 280;
-            const padTop = 24;
+            const padTop = 28;
             const padBottom = 46;
-            const plotW = width - padLeft - padRight;
             const plotH = height - padTop - padBottom;
 
             const values = points.map(p => p.value);
@@ -1148,32 +1327,49 @@
             }
             const span = maxV - minV;
 
+            const padLeft = 16;
+            const padRight = 48;
+            const width = padLeft + padRight + (points.length - 1) * GRAPH_PX_PER_MONTH;
+            const plotW = width - padLeft - padRight;
+
             const getX = (idx) => padLeft + (idx / Math.max(1, points.length - 1)) * plotW;
             const getY = (val) => padTop + (1 - (val - minV) / span) * plotH;
 
+            // 固定Y軸
             const ticks = 4;
+            let yAxisLabelsHtml = '';
             let gridHtml = '';
             for (let t = 0; t <= ticks; t++) {
                 const ratio = t / ticks;
                 const val = Math.round((minV + span * ratio) / 1000) * 1000;
                 const y = padTop + (1 - ratio) * plotH;
-                gridHtml += `
-                    <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4" />
-                    <text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569" font-weight="700">¥${(val / 10000).toFixed(0)}万</text>
-                `;
+                yAxisLabelsHtml += `<text x="62" y="${y + 4}" text-anchor="end" font-size="10" fill="#475569" font-weight="700">¥${(val / 10000).toFixed(0)}万</text>`;
+                gridHtml += `<line x1="0" y1="${y}" x2="${width}" y2="${y}" stroke="rgba(148,163,184,0.3)" stroke-dasharray="4 4" />`;
+            }
+            yAxisEl.innerHTML = `<svg width="68" height="${height}" viewBox="0 0 68 ${height}" class="block">${yAxisLabelsHtml}</svg>`;
+
+            // 0円ライン強調（範囲内の場合）
+            let zeroLineHtml = '';
+            if (minV < 0 && maxV > 0) {
+                const zy = getY(0);
+                zeroLineHtml = `<line x1="0" y1="${zy}" x2="${width}" y2="${zy}" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="6 4" />`;
             }
 
-            // 1年（12ヶ月）ごとにラベル表示
             let xLabelsHtml = '';
+            let eventDotsHtml = '';
             points.forEach((p, idx) => {
+                const x = getX(idx);
                 if (idx % 12 === 0 || idx === points.length - 1 || idx === targetIndex) {
-                    const x = getX(idx);
                     const isTarget = idx === targetIndex;
                     xLabelsHtml += `
                         <line x1="${x}" y1="${padTop + plotH}" x2="${x}" y2="${padTop + plotH + 5}" stroke="${isTarget ? 'var(--app-c3)' : '#64748b'}" />
                         <text x="${x}" y="${height - 18}" text-anchor="middle" font-size="10" fill="${isTarget ? 'var(--app-c3)' : '#475569'}" font-weight="700">${p.label}</text>
                         <text x="${x}" y="${height - 5}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="700">${p.age}歳</text>
                     `;
+                }
+                if (p.eventExpense > 0) {
+                    const ey = getY(p.value);
+                    eventDotsHtml += `<circle cx="${x}" cy="${ey}" r="4.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5" />`;
                 }
             });
 
@@ -1183,30 +1379,43 @@
             const targetPoint = points[targetIndex];
             const tx = getX(targetIndex);
             const ty = getY(targetPoint.value);
-
             const targetMarkerHtml = `
                 <line x1="${tx}" y1="${padTop}" x2="${tx}" y2="${padTop + plotH}" stroke="var(--app-c3)" stroke-width="2" stroke-dasharray="5 4" />
+                <rect x="${Math.max(2, tx - 38)}" y="4" width="76" height="18" rx="6" fill="var(--app-c3)" />
+                <text x="${Math.max(40, tx)}" y="16" text-anchor="middle" font-size="9" fill="#ffffff" font-weight="700">${targetPoint.label} (${targetPoint.age}歳)</text>
                 <circle cx="${tx}" cy="${ty}" r="6" fill="var(--app-c3)" stroke="#ffffff" stroke-width="2" />
             `;
 
             container.innerHTML = `
-                <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="block select-none">
+                <svg id="home-main-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="block select-none cursor-pointer">
                     <defs>
                         <linearGradient id="projAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="var(--app-c2)" stop-opacity="0.38" />
+                            <stop offset="0%" stop-color="var(--app-c2)" stop-opacity="0.28" />
                             <stop offset="100%" stop-color="var(--app-c2)" stop-opacity="0.02" />
                         </linearGradient>
                     </defs>
                     ${gridHtml}
+                    ${zeroLineHtml}
                     <polygon points="${areaCoords}" fill="url(#projAreaGrad)" />
                     <polyline fill="none" stroke="var(--app-c2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${lineCoords}" />
+                    ${eventDotsHtml}
                     ${targetMarkerHtml}
                     ${xLabelsHtml}
                 </svg>
             `;
 
+            const svg = document.getElementById('home-main-svg');
+            if (svg) {
+                svg.addEventListener('click', (e) => {
+                    const rect = svg.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const idx = Math.max(0, Math.min(points.length - 1, Math.round((x - padLeft) / GRAPH_PX_PER_MONTH)));
+                    inspectGraphPoint(idx);
+                });
+            }
+
             if (shouldScrollToTarget && scrollEl) {
-                const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.65);
+                const desiredLeft = Math.max(0, tx - scrollEl.clientWidth * 0.5);
                 scrollEl.scrollTo({ left: desiredLeft, behavior: 'smooth' });
             }
         }
@@ -1548,6 +1757,7 @@
         }
 
         window.onload = function() {
+            initIconCanvasPointerEvents();
             updateHeaderDateBadge();
             scheduleMidnightDateWatcher();
             setupDailyRandomTheme();
