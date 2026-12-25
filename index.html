@@ -260,32 +260,34 @@
         ];
 
         const INCOME_ITEMS = [
-            { key: 'rIncome', label: 'ゲストA収入', badgeClass: '' },
-            { key: 'hIncome', label: 'ゲストB収入', badgeClass: '' },
+            { key: 'rIncome', label: '凌大収入', badgeClass: '' },
+            { key: 'hIncome', label: '陽奈収入', badgeClass: '' },
             { key: 'bonus', label: '🎁 ボーナス', badgeClass: 'bg-amber-500/15' },
             { key: 'extraInc', label: '✨ 臨時収入', badgeClass: 'bg-amber-500/15' }
         ];
 
         const DEFAULT_EXPENSE_CATEGORIES = [
             { id: 'food', name: '🍚 食費' },
-            { id: 'rTrans', name: '🚆 ゲストA交通費' },
-            { id: 'hTrans', name: '🚆 ゲストB交通費' },
+            { id: 'rTrans', name: '🚆 凌大交通費' },
+            { id: 'hTrans', name: '🚆 陽奈交通費' },
             { id: 'house', name: '🏠 住居費(管理費込)' },
             { id: 'goods', name: '🛒 生活用品' },
             { id: 'utility', name: '⚡ 水道ガス電気' },
-            { id: 'rLoan', name: '🎓 ゲストA奨学金' },
+            { id: 'rLoan', name: '🎓 凌大奨学金' },
             { id: 'pon', name: '🐾 ぽん費' },
             { id: 'kenmin', name: '➕ 県民共済' },
-            { id: 'rSub', name: '📖 ゲストAサブスク' },
-            { id: 'rPocket', name: '💵 ゲストAお小遣い' },
-            { id: 'hPocket', name: '💵 ゲストBお小遣い' },
-            { id: 'hHair', name: '💇 ゲストB美容代' },
-            { id: 'rComm', name: '📞 ゲストA通信費' },
-            { id: 'hComm', name: '📞 ゲストB通信費' }
+            { id: 'rSub', name: '💳 楽天カード' },
+            { id: 'rPocket', name: '💵 凌大お小遣い' },
+            { id: 'hPocket', name: '💵 陽奈お小遣い' },
+            { id: 'hHair', name: '💇 陽奈美容代' },
+            { id: 'rComm', name: '📞 凌大通信費' },
+            { id: 'hComm', name: '📞 陽奈通信費' }
         ];
 
         let currentThemeId = 1;
         let currentEditingIndex = 0;
+        let activeTabId = 'input';
+        let hasUnsavedChanges = false;
 
         let appData = {
             expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
@@ -373,6 +375,33 @@
             const now = new Date();
             el.textContent = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
         }
+
+        function markUnsaved() {
+            hasUnsavedChanges = true;
+            const badge = document.getElementById('unsaved-badge');
+            if (badge) badge.classList.remove('hidden');
+        }
+
+        function clearUnsaved() {
+            hasUnsavedChanges = false;
+            const badge = document.getElementById('unsaved-badge');
+            if (badge) badge.classList.add('hidden');
+        }
+
+        function blockIfUnsaved() {
+            if (activeTabId === 'input' && hasUnsavedChanges) {
+                alert('未保存の変更があります。「💾 この内容で保存する」を押してから移動してください。');
+                return true;
+            }
+            return false;
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (activeTabId === 'input' && hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
 
         /* ================= THEME (PRESERVED) ================= */
         function setupDailyRandomTheme() {
@@ -464,6 +493,14 @@
         }
 
         /* ================= STORAGE ================= */
+        function migrateLabel(name) {
+            if (!name) return name;
+            return name
+                .replace(/ゲストAサブスク/g, '楽天カード')
+                .replace(/ゲストA/g, '凌大')
+                .replace(/ゲストB/g, '陽奈');
+        }
+
         function loadStorage() {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
@@ -471,7 +508,10 @@
                     const parsed = JSON.parse(saved);
                     if (parsed && typeof parsed === 'object') {
                         if (Array.isArray(parsed.expenseCategories) && parsed.expenseCategories.length > 0) {
-                            appData.expenseCategories = parsed.expenseCategories;
+                            appData.expenseCategories = parsed.expenseCategories.map(cat => ({
+                                ...cat,
+                                name: migrateLabel(cat.name)
+                            }));
                         }
                         if (Array.isArray(parsed.monthly) && parsed.monthly.length > 0) {
                             appData.monthly = parsed.monthly
@@ -501,6 +541,10 @@
 
         /* ================= TABS ================= */
         function switchTab(tabId) {
+            if (tabId !== activeTabId && blockIfUnsaved()) {
+                return;
+            }
+            activeTabId = tabId;
             ['input', 'dashboard', 'charts', 'events', 'accounts', 'theme'].forEach(id => {
                 const tabEl = document.getElementById('tab-' + id);
                 const btnEl = document.getElementById('btn-tab-' + id);
@@ -549,11 +593,19 @@
         }
 
         function switchMonth(idx) {
-            currentEditingIndex = Number(idx);
+            const nextIdx = Number(idx);
+            if (nextIdx === currentEditingIndex) return;
+            if (blockIfUnsaved()) {
+                updateMonthSelector();
+                return;
+            }
+            currentEditingIndex = nextIdx;
+            clearUnsaved();
             renderMonthEditor();
         }
 
         function addNewMonth() {
+            if (blockIfUnsaved()) return;
             const last = appData.monthly[appData.monthly.length - 1];
             let [y, m] = (last ? last.month : '2027-01').split('-').map(Number);
             m++;
@@ -578,6 +630,7 @@
             });
             currentEditingIndex = appData.monthly.length - 1;
             saveStorage();
+            clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
         }
@@ -592,6 +645,7 @@
             appData.monthly.splice(currentEditingIndex, 1);
             currentEditingIndex = Math.max(0, currentEditingIndex - 1);
             saveStorage();
+            clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
         }
@@ -703,6 +757,7 @@
             m.expenses = newExpenses;
 
             saveStorage();
+            clearUnsaved();
             currentEditingIndex = appData.monthly.indexOf(m);
             updateMonthSelector();
             renderMonthEditor();
@@ -739,7 +794,7 @@
                             <input type="text" id="input-inc-${item.key}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
                                 onblur="formatInput(this); updateLiveSummaryAndDiffs();"
-                                oninput="updateLiveSummaryAndDiffs();"
+                                oninput="markUnsaved(); updateLiveSummaryAndDiffs();"
                                 class="w-28 bg-white text-slate-900 border border-slate-300 rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner">
                         </div>
                         <div class="text-right" id="diff-inc-${item.key}">${diffHtml}</div>
@@ -762,7 +817,7 @@
                             <input type="text" id="input-exp-${cat.id}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
                                 onblur="formatInput(this); updateLiveSummaryAndDiffs();"
-                                oninput="updateLiveSummaryAndDiffs();"
+                                oninput="markUnsaved(); updateLiveSummaryAndDiffs();"
                                 class="w-28 bg-white text-slate-900 border border-slate-300 rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner shrink-0">
                         </div>
                         <div class="text-right" id="diff-exp-${cat.id}">${diffHtml}</div>
@@ -775,7 +830,7 @@
                 <div class="theme-card-sm p-4 rounded-2xl flex flex-col sm:flex-row justify-between items-stretch sm:items-end gap-3 border shadow-sm">
                     <div class="flex-grow max-w-md">
                         <label class="block text-[11px] font-bold opacity-80 mb-1">年月</label>
-                        <select id="input-field-month" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer truncate">
+                        <select id="input-field-month" onchange="markUnsaved();" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer truncate">
                             ${generateMonthOptions(m.month)}
                         </select>
                     </div>
@@ -825,8 +880,9 @@
                 </div>
 
                 <!-- 保存ボタン -->
-                <div class="pt-4 border-t border-current/15 flex justify-end">
-                    <button onclick="saveCurrentMonth()" class="theme-primary-bg px-6 py-3 rounded-2xl text-xs font-bold shadow-xl transition cursor-pointer hover:scale-105 min-h-[44px] whitespace-nowrap">
+                <div class="pt-4 border-t border-current/15 flex items-center justify-between gap-3">
+                    <span id="unsaved-badge" class="hidden text-xs font-bold text-amber-600">※ 未保存の変更があります</span>
+                    <button onclick="saveCurrentMonth()" class="ml-auto theme-primary-bg px-6 py-3 rounded-2xl text-xs font-bold shadow-xl transition cursor-pointer hover:scale-105 min-h-[44px] whitespace-nowrap">
                         💾 この内容で保存する
                     </button>
                 </div>
@@ -838,6 +894,7 @@
             setupDailyRandomTheme();
             initColorPickupUI();
             loadStorage();
+            clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
         };
