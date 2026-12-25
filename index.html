@@ -61,6 +61,11 @@
             color: var(--app-text) !important;
         }
 
+        .input-checked-card {
+            background: rgba(16, 185, 129, 0.12) !important;
+            opacity: 0.78;
+        }
+
         .theme-primary-bg {
             background-color: var(--app-c2) !important;
             color: #ffffff !important;
@@ -1060,6 +1065,7 @@
                     month: '2027-01', type: '実績', 
                     rIncome: 210000, hIncome: 170000, 
                     expenses: { food: 35000, rTrans: 10000, hTrans: 15000, house: 75000, goods: 15000, utility: 20000, rLoan: 10000, pon: 3000, kenmin: 2000, rSub: 6500, rPocket: 30000, hPocket: 30000, hHair: 15000, rComm: 0, hComm: 0 },
+                    checkedItems: {},
                     nisa: 20000, bonus: 0, extraInc: 0, memo: '運用開始月 (2027年1月期スタート)',
                     bankAllocations: { '貯金用(三菱UFJ銀行)': 30000, 'ゆとり用(イオン銀行)': 25500 },
                     targetSaving: 40000, targetBonus: 300000,
@@ -1652,12 +1658,16 @@
                 appData.monthly.forEach(m => {
                     delete m.rSaving;
                     delete m.lifeSaving;
+                    if (!m.checkedItems || typeof m.checkedItems !== 'object') {
+                        m.checkedItems = {};
+                    }
                 });
                 if (appData.monthly.length === 0) {
                     appData.monthly = [{ 
                         month: '2027-01', type: '実績', 
                         rIncome: 210000, hIncome: 170000, 
                         expenses: { food: 35000, rTrans: 10000, hTrans: 15000, house: 75000, goods: 15000, utility: 20000, rLoan: 10000, pon: 3000, kenmin: 2000, rSub: 6500, rPocket: 30000, hPocket: 30000, hHair: 15000, rComm: 0, hComm: 0 },
+                        checkedItems: {},
                         nisa: 20000, bonus: 0, extraInc: 0, memo: '運用開始月 (2027年1月期スタート)',
                         bankAllocations: { '貯金用(三菱UFJ銀行)': 30000, 'ゆとり用(イオン銀行)': 25500 },
                         targetSaving: 40000, targetBonus: 300000,
@@ -1897,7 +1907,8 @@
                 type: '想定', 
                 rIncome: lastMonthData ? parseNum(lastMonthData.rIncome) : 210000, 
                 hIncome: lastMonthData ? parseNum(lastMonthData.hIncome) : 170000, 
-                expenses: newExpenses, 
+                expenses: newExpenses,
+                checkedItems: {},
                 nisa: lastMonthData && lastMonthData.nisa !== undefined ? parseNum(lastMonthData.nisa) : 20000, 
                 bonus: 0, 
                 extraInc: 0, 
@@ -1919,6 +1930,18 @@
             if (!m) return;
             m.isUnlocked = !m.isUnlocked;
             renderMonthEditor();
+        }
+
+        function toggleCheckItem(itemKey, isChecked) {
+            const m = appData.monthly[currentEditingIndex];
+            if (!m) return;
+            if (!m.checkedItems) m.checkedItems = {};
+            m.checkedItems[itemKey] = isChecked;
+            const cardEl = document.getElementById(`check-card-${itemKey}`);
+            if (cardEl) {
+                cardEl.classList.toggle('input-checked-card', isChecked);
+            }
+            saveStorage();
         }
 
         function isBonusEditableMonth(ymStr) {
@@ -1976,6 +1999,7 @@
             if (!container) return;
             const m = appData.monthly[currentEditingIndex];
             if (!m) return;
+            if (!m.checkedItems) m.checkedItems = {};
 
             const isTargetUnlocked = Boolean(m.isUnlocked);
             const targetDisabledAttr = isTargetUnlocked ? '' : 'disabled';
@@ -2025,16 +2049,24 @@
 
             let expensesHtml = '';
             appData.expenseCategories.forEach(cat => {
+                const checkKey = `exp_${cat.id}`;
+                const isChecked = Boolean(m.checkedItems[checkKey]);
                 expensesHtml += `
-                    <div class="theme-card-sm p-3.5 rounded-2xl flex items-center justify-between gap-2 border shadow-sm">
+                    <div id="check-card-${checkKey}" class="theme-card-sm p-3.5 rounded-2xl flex items-center justify-between gap-2 border shadow-sm transition ${isChecked ? 'input-checked-card' : ''}">
                         <div class="flex items-center gap-2 truncate">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${checkKey}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
                             <button onclick="removeExpenseCategory('${cat.id}')" class="text-rose-400 hover:text-rose-600 text-xs font-bold cursor-pointer shrink-0 no-print" title="項目を削除">×</button>
                             <span class="text-xs font-bold truncate">${cat.name}</span>
                         </div>
-                        <input type="text" id="input-exp-${cat.id}" value="${formatNum(m.expenses[cat.id])}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-32 theme-card-sm rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shrink-0 border shadow-inner">
+                        <input type="text" id="input-exp-${cat.id}" value="${formatNum(m.expenses[cat.id])}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shrink-0 border shadow-inner">
                     </div>
                 `;
             });
+
+            const chkRInc = Boolean(m.checkedItems['inc_rIncome']);
+            const chkHInc = Boolean(m.checkedItems['inc_hIncome']);
+            const chkBonus = Boolean(m.checkedItems['inc_bonus']);
+            const chkExtraInc = Boolean(m.checkedItems['inc_extraInc']);
 
             container.innerHTML = `
                 <!-- 【STEP 1】年月・区分・メモ選択 -->
@@ -2065,21 +2097,33 @@
                 <div class="space-y-2">
                     <h3 class="font-bold text-xs uppercase tracking-wider theme-primary-text whitespace-nowrap">💵 今月の手取り（収入）</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center border shadow-sm">
-                            <span class="text-xs font-bold whitespace-nowrap">ゲストA収入 (円)</span>
-                            <input type="text" id="input-field-rIncome" value="${formatNum(m.rIncome)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
+                        <div id="check-card-inc_rIncome" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border shadow-sm transition ${chkRInc ? 'input-checked-card' : ''}">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <input type="checkbox" ${chkRInc ? 'checked' : ''} onchange="toggleCheckItem('inc_rIncome', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
+                                <span class="text-xs font-bold whitespace-nowrap">ゲストA収入</span>
+                            </div>
+                            <input type="text" id="input-field-rIncome" value="${formatNum(m.rIncome)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
                         </div>
-                        <div class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center border shadow-sm">
-                            <span class="text-xs font-bold whitespace-nowrap">ゲストB収入 (円)</span>
-                            <input type="text" id="input-field-hIncome" value="${formatNum(m.hIncome)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
+                        <div id="check-card-inc_hIncome" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border shadow-sm transition ${chkHInc ? 'input-checked-card' : ''}">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <input type="checkbox" ${chkHInc ? 'checked' : ''} onchange="toggleCheckItem('inc_hIncome', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
+                                <span class="text-xs font-bold whitespace-nowrap">ゲストB収入</span>
+                            </div>
+                            <input type="text" id="input-field-hIncome" value="${formatNum(m.hIncome)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
                         </div>
-                        <div class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center border bg-amber-500/15 shadow-sm">
-                            <span class="text-xs font-bold whitespace-nowrap">🎁 ボーナス (円)</span>
-                            <input type="text" id="input-field-bonus" value="${formatNum(m.bonus)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
+                        <div id="check-card-inc_bonus" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border bg-amber-500/15 shadow-sm transition ${chkBonus ? 'input-checked-card' : ''}">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <input type="checkbox" ${chkBonus ? 'checked' : ''} onchange="toggleCheckItem('inc_bonus', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
+                                <span class="text-xs font-bold whitespace-nowrap">🎁 ボーナス</span>
+                            </div>
+                            <input type="text" id="input-field-bonus" value="${formatNum(m.bonus)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
                         </div>
-                        <div class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center border bg-amber-500/15 shadow-sm">
-                            <span class="text-xs font-bold whitespace-nowrap">✨ 臨時収入 (円)</span>
-                            <input type="text" id="input-field-extraInc" value="${formatNum(m.extraInc)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
+                        <div id="check-card-inc_extraInc" class="theme-card-sm p-3.5 rounded-2xl flex justify-between items-center gap-2 border bg-amber-500/15 shadow-sm transition ${chkExtraInc ? 'input-checked-card' : ''}">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <input type="checkbox" ${chkExtraInc ? 'checked' : ''} onchange="toggleCheckItem('inc_extraInc', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0" title="入力確認チェック">
+                                <span class="text-xs font-bold whitespace-nowrap">✨ 臨時収入</span>
+                            </div>
+                            <input type="text" id="input-field-extraInc" value="${formatNum(m.extraInc)}" onfocus="unformatInput(this)" onblur="formatInput(this); markModified(); updateAllocationRealtimeFeedback();" oninput="markModified(); updateAllocationRealtimeFeedback();" class="w-28 sm:w-32 theme-card-sm border rounded-xl p-2.5 text-right text-xs font-bold focus:outline-none shadow-inner">
                         </div>
                     </div>
                 </div>
