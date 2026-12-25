@@ -40,9 +40,12 @@
             color: var(--app-text) !important;
         }
 
+        /* テーマに依存しない固定グレー */
         .input-checked-card {
-            background: rgba(16, 185, 129, 0.14) !important;
-            opacity: 0.78;
+            background: #e2e8f0 !important;
+            border-color: #94a3b8 !important;
+            color: #1e293b !important;
+            opacity: 0.95;
         }
 
         .theme-primary-bg {
@@ -301,7 +304,7 @@
                         hHair: 15000, rComm: 0, hComm: 0
                     },
                     checkedItems: {},
-                    memo: '運用開始月 (2027年1月度)'
+                    memo: ''
                 }
             ]
         };
@@ -315,6 +318,10 @@
 
         function formatNum(val) {
             return parseNum(val).toLocaleString();
+        }
+
+        function roundToHundred(val) {
+            return Math.round(parseNum(val) / 100) * 100;
         }
 
         function unformatInput(input) {
@@ -481,7 +488,7 @@
             if (!appData.monthly || appData.monthly.length === 0) {
                 appData.monthly = [{
                     month: '2027-01', type: '想定', rIncome: 210000, hIncome: 170000, bonus: 0, extraInc: 0,
-                    expenses: {}, checkedItems: {}, memo: '運用開始月'
+                    expenses: {}, checkedItems: {}, memo: ''
                 }];
             }
             appData.monthly.sort((a, b) => a.month.localeCompare(b.month));
@@ -520,20 +527,24 @@
         }
 
         function calcTotals(rec) {
-            if (!rec) return { totalInc: 0, totalExp: 0, saving: 0 };
+            if (!rec) return { totalInc: 0, totalExp: 0, checkedExp: 0, saving: 0 };
             const totalInc = parseNum(rec.rIncome) + parseNum(rec.hIncome) + parseNum(rec.bonus) + parseNum(rec.extraInc);
             let totalExp = 0;
+            let checkedExp = 0;
+            const checked = rec.checkedItems || {};
             appData.expenseCategories.forEach(cat => {
-                totalExp += parseNum(rec.expenses?.[cat.id]);
+                const val = parseNum(rec.expenses?.[cat.id]);
+                totalExp += val;
+                if (checked[`exp_${cat.id}`]) checkedExp += val;
             });
-            return { totalInc, totalExp, saving: totalInc - totalExp };
+            return { totalInc, totalExp, checkedExp, saving: totalInc - checkedExp };
         }
 
         function updateMonthSelector() {
             const sel = document.getElementById('month-selector');
             if (!sel) return;
             sel.innerHTML = appData.monthly.map((m, idx) =>
-                `<option value="${idx}" ${idx === currentEditingIndex ? 'selected' : ''}>${formatMonthPeriodLabel(m.month)} (${m.type})</option>`
+                `<option value="${idx}" ${idx === currentEditingIndex ? 'selected' : ''}>${formatMonthPeriodLabel(m.month)}</option>`
             ).join('');
         }
 
@@ -593,36 +604,30 @@
             const card = document.getElementById(`check-card-${itemKey}`);
             if (card) card.classList.toggle('input-checked-card', isChecked);
             saveStorage();
+            updateLiveSummaryAndDiffs();
         }
 
         function addExpenseCategory() {
             const nameInput = document.getElementById('new-expense-raw-name');
+            const amountInput = document.getElementById('new-expense-init-amount');
             const rawName = (nameInput?.value || '').trim();
             if (!rawName) {
                 alert('追加する支出項目名を入力してください。（例：病院代）');
                 return;
             }
+            const initAmount = parseNum(amountInput?.value);
             const emoji = (prompt('項目に付ける絵文字を入力してください（空欄でもOK）:', '🏥') || '').trim();
             const displayName = emoji ? `${emoji} ${rawName}` : rawName;
             const id = 'exp_' + Date.now();
-            appData.expenseCategories.push({ id, name: displayName });
-            appData.monthly.forEach(m => {
-                if (!m.expenses) m.expenses = {};
-                m.expenses[id] = 0;
-            });
-            nameInput.value = '';
-            saveStorage();
-            renderMonthEditor();
-        }
 
-        function removeExpenseCategory(catId) {
-            if (appData.expenseCategories.length <= 1) {
-                alert('支出項目は最低1つ必要です。');
-                return;
-            }
-            const cat = appData.expenseCategories.find(c => c.id === catId);
-            if (!confirm(`支出項目「${cat ? cat.name : ''}」を削除しますか？\n（他の月のデータからも削除されます）`)) return;
-            appData.expenseCategories = appData.expenseCategories.filter(c => c.id !== catId);
+            appData.expenseCategories.push({ id, name: displayName });
+            appData.monthly.forEach((m, idx) => {
+                if (!m.expenses) m.expenses = {};
+                m.expenses[id] = idx === currentEditingIndex ? initAmount : 0;
+            });
+
+            nameInput.value = '';
+            if (amountInput) amountInput.value = '';
             saveStorage();
             renderMonthEditor();
         }
@@ -631,6 +636,7 @@
             const m = appData.monthly[currentEditingIndex];
             if (!m) return;
             const prev = getPrevMonthRecord(m.month);
+            const checked = m.checkedItems || {};
 
             let totalInc = 0;
             INCOME_ITEMS.forEach(item => {
@@ -643,35 +649,41 @@
             });
 
             let totalExp = 0;
+            let checkedExp = 0;
             appData.expenseCategories.forEach(cat => {
                 const val = parseNum(document.getElementById(`input-exp-${cat.id}`)?.value);
                 totalExp += val;
+                if (checked[`exp_${cat.id}`]) checkedExp += val;
                 const diffEl = document.getElementById(`diff-exp-${cat.id}`);
                 if (diffEl) {
                     diffEl.innerHTML = prev ? formatDiffBadge(val - parseNum(prev.expenses?.[cat.id]), true) : formatDiffBadge(null);
                 }
             });
 
-            const saving = totalInc - totalExp;
+            const saving = totalInc - checkedExp;
             const prevTotals = prev ? calcTotals(prev) : null;
+
+            const incRounded = roundToHundred(totalInc);
+            const expRounded = roundToHundred(totalExp);
+            const savRounded = roundToHundred(saving);
 
             const incEl = document.getElementById('live-total-inc');
             const expEl = document.getElementById('live-total-exp');
             const savEl = document.getElementById('live-saving-estimate');
 
-            if (incEl) incEl.textContent = `¥${totalInc.toLocaleString()}`;
-            if (expEl) expEl.textContent = `¥${totalExp.toLocaleString()}`;
+            if (incEl) incEl.textContent = `¥${incRounded.toLocaleString()}`;
+            if (expEl) expEl.textContent = `¥${expRounded.toLocaleString()}`;
             if (savEl) {
-                savEl.textContent = `¥${saving.toLocaleString()}`;
-                savEl.className = `text-xl sm:text-3xl font-extrabold mt-1 ${saving < 0 ? 'text-rose-500' : 'theme-deep-text'}`;
+                savEl.textContent = `¥${savRounded.toLocaleString()}`;
+                savEl.className = `text-xl sm:text-3xl font-extrabold mt-1 ${savRounded < 0 ? 'text-rose-500' : 'theme-deep-text'}`;
             }
 
             const incDiffEl = document.getElementById('live-diff-inc');
             const expDiffEl = document.getElementById('live-diff-exp');
             const savDiffEl = document.getElementById('live-diff-saving');
-            if (incDiffEl) incDiffEl.innerHTML = prevTotals ? formatDiffBadge(totalInc - prevTotals.totalInc, false) : formatDiffBadge(null);
-            if (expDiffEl) expDiffEl.innerHTML = prevTotals ? formatDiffBadge(totalExp - prevTotals.totalExp, true) : formatDiffBadge(null);
-            if (savDiffEl) savDiffEl.innerHTML = prevTotals ? formatDiffBadge(saving - prevTotals.saving, false) : formatDiffBadge(null);
+            if (incDiffEl) incDiffEl.innerHTML = prevTotals ? formatDiffBadge(incRounded - roundToHundred(prevTotals.totalInc), false) : formatDiffBadge(null);
+            if (expDiffEl) expDiffEl.innerHTML = prevTotals ? formatDiffBadge(expRounded - roundToHundred(prevTotals.totalExp), true) : formatDiffBadge(null);
+            if (savDiffEl) savDiffEl.innerHTML = prevTotals ? formatDiffBadge(savRounded - roundToHundred(prevTotals.saving), false) : formatDiffBadge(null);
         }
 
         function saveCurrentMonth() {
@@ -679,8 +691,6 @@
             if (!m) return;
 
             m.month = document.getElementById('input-field-month').value;
-            m.type = document.getElementById('input-field-type').value;
-            m.memo = document.getElementById('input-field-memo').value;
 
             INCOME_ITEMS.forEach(item => {
                 m[item.key] = parseNum(document.getElementById(`input-inc-${item.key}`)?.value);
@@ -710,6 +720,10 @@
             const curTotals = calcTotals(m);
             const prevTotals = prev ? calcTotals(prev) : null;
 
+            const incRounded = roundToHundred(curTotals.totalInc);
+            const expRounded = roundToHundred(curTotals.totalExp);
+            const savRounded = roundToHundred(curTotals.saving);
+
             const incomeHtml = INCOME_ITEMS.map(item => {
                 const chkKey = `inc_${item.key}`;
                 const isChecked = Boolean(m.checkedItems[chkKey]);
@@ -719,14 +733,14 @@
                     <div id="check-card-${chkKey}" class="theme-card-sm p-3.5 rounded-2xl border shadow-sm space-y-1.5 transition ${item.badgeClass} ${isChecked ? 'input-checked-card' : ''}">
                         <div class="flex items-center justify-between gap-2">
                             <label class="flex items-center gap-2 min-w-0 cursor-pointer">
-                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-4 h-4 accent-slate-700 cursor-pointer shrink-0">
                                 <span class="text-xs font-bold truncate">${item.label}</span>
                             </label>
                             <input type="text" id="input-inc-${item.key}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
                                 onblur="formatInput(this); updateLiveSummaryAndDiffs();"
                                 oninput="updateLiveSummaryAndDiffs();"
-                                class="w-28 theme-card-sm border rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner">
+                                class="w-28 bg-white text-slate-900 border border-slate-300 rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner">
                         </div>
                         <div class="text-right" id="diff-inc-${item.key}">${diffHtml}</div>
                     </div>
@@ -741,16 +755,15 @@
                 return `
                     <div id="check-card-${chkKey}" class="theme-card-sm p-3.5 rounded-2xl border shadow-sm space-y-1.5 transition ${isChecked ? 'input-checked-card' : ''}">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
-                                <button onclick="removeExpenseCategory('${cat.id}')" class="text-rose-400 hover:text-rose-600 text-xs font-bold cursor-pointer shrink-0" title="項目を削除">×</button>
+                            <label class="flex items-center gap-2 min-w-0 cursor-pointer">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheckItem('${chkKey}', this.checked)" class="w-4 h-4 accent-slate-700 cursor-pointer shrink-0">
                                 <span class="text-xs font-bold truncate">${cat.name}</span>
-                            </div>
+                            </label>
                             <input type="text" id="input-exp-${cat.id}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
                                 onblur="formatInput(this); updateLiveSummaryAndDiffs();"
                                 oninput="updateLiveSummaryAndDiffs();"
-                                class="w-28 theme-card-sm border rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner shrink-0">
+                                class="w-28 bg-white text-slate-900 border border-slate-300 rounded-xl p-2 text-right text-xs font-bold focus:outline-none shadow-inner shrink-0">
                         </div>
                         <div class="text-right" id="diff-exp-${cat.id}">${diffHtml}</div>
                     </div>
@@ -758,55 +771,39 @@
             }).join('');
 
             container.innerHTML = `
-                <!-- 年月・区分・メモ -->
-                <div class="theme-card-sm p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-4 gap-3 items-end border shadow-sm">
-                    <div>
+                <!-- 年月・削除 -->
+                <div class="theme-card-sm p-4 rounded-2xl flex flex-col sm:flex-row justify-between items-stretch sm:items-end gap-3 border shadow-sm">
+                    <div class="flex-grow max-w-md">
                         <label class="block text-[11px] font-bold opacity-80 mb-1">年月</label>
                         <select id="input-field-month" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer truncate">
                             ${generateMonthOptions(m.month)}
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold opacity-80 mb-1">区分</label>
-                        <select id="input-field-type" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer">
-                            <option value="想定" ${m.type === '想定' ? 'selected' : ''}>想定</option>
-                            <option value="実績" ${m.type === '実績' ? 'selected' : ''}>実績</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold opacity-80 mb-1">メモ</label>
-                        <input type="text" id="input-field-memo" value="${m.memo || ''}" placeholder="例：病院代あり" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
-                    </div>
-                    <div class="flex justify-end">
-                        <button onclick="deleteCurrentMonth()" class="bg-rose-500/20 text-rose-600 hover:bg-rose-500/30 text-xs px-3.5 py-2 rounded-xl font-bold cursor-pointer whitespace-nowrap">この月を削除</button>
-                    </div>
+                    <button onclick="deleteCurrentMonth()" class="bg-rose-500/20 text-rose-600 hover:bg-rose-500/30 text-xs px-4 py-2.5 rounded-xl font-bold cursor-pointer whitespace-nowrap">この月を削除</button>
                 </div>
 
-                <!-- 貯金見込みサマリー -->
+                <!-- 貯金見込みサマリー（百円単位表示・チェック済支出ベース） -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="theme-card-sm p-4 rounded-2xl border text-center shadow-sm">
-                        <p class="text-[11px] font-bold opacity-80">今月の収入合計</p>
-                        <p id="live-total-inc" class="text-lg sm:text-2xl font-extrabold theme-primary-text mt-1">¥${curTotals.totalInc.toLocaleString()}</p>
-                        <div id="live-diff-inc" class="mt-1">${prevTotals ? formatDiffBadge(curTotals.totalInc - prevTotals.totalInc, false) : formatDiffBadge(null)}</div>
+                        <p class="text-[11px] font-bold opacity-80">収入合計</p>
+                        <p id="live-total-inc" class="text-lg sm:text-2xl font-extrabold theme-primary-text mt-1">¥${incRounded.toLocaleString()}</p>
+                        <div id="live-diff-inc" class="mt-1">${prevTotals ? formatDiffBadge(incRounded - roundToHundred(prevTotals.totalInc), false) : formatDiffBadge(null)}</div>
                     </div>
                     <div class="theme-card-sm p-4 rounded-2xl border text-center shadow-sm">
-                        <p class="text-[11px] font-bold opacity-80">今月の支出合計</p>
-                        <p id="live-total-exp" class="text-lg sm:text-2xl font-extrabold theme-deep-text mt-1">¥${curTotals.totalExp.toLocaleString()}</p>
-                        <div id="live-diff-exp" class="mt-1">${prevTotals ? formatDiffBadge(curTotals.totalExp - prevTotals.totalExp, true) : formatDiffBadge(null)}</div>
+                        <p class="text-[11px] font-bold opacity-80">支出合計</p>
+                        <p id="live-total-exp" class="text-lg sm:text-2xl font-extrabold theme-deep-text mt-1">¥${expRounded.toLocaleString()}</p>
+                        <div id="live-diff-exp" class="mt-1">${prevTotals ? formatDiffBadge(expRounded - roundToHundred(prevTotals.totalExp), true) : formatDiffBadge(null)}</div>
                     </div>
                     <div class="theme-card-sm p-4 rounded-2xl border-2 text-center shadow-md">
-                        <p class="text-[11px] font-bold opacity-80">今月の貯金見込み（収入 − 支出）</p>
-                        <p id="live-saving-estimate" class="text-xl sm:text-3xl font-extrabold mt-1 ${curTotals.saving < 0 ? 'text-rose-500' : 'theme-deep-text'}">¥${curTotals.saving.toLocaleString()}</p>
-                        <div id="live-diff-saving" class="mt-1">${prevTotals ? formatDiffBadge(curTotals.saving - prevTotals.saving, false) : formatDiffBadge(null)}</div>
+                        <p class="text-[11px] font-bold opacity-80">貯金見込み（チェック済支出反映）</p>
+                        <p id="live-saving-estimate" class="text-xl sm:text-3xl font-extrabold mt-1 ${savRounded < 0 ? 'text-rose-500' : 'theme-deep-text'}">¥${savRounded.toLocaleString()}</p>
+                        <div id="live-diff-saving" class="mt-1">${prevTotals ? formatDiffBadge(savRounded - roundToHundred(prevTotals.saving), false) : formatDiffBadge(null)}</div>
                     </div>
                 </div>
 
                 <!-- 収入セクション -->
                 <div class="space-y-2">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">💵 収入</h3>
-                        <span class="text-[10px] opacity-75 font-bold">※チェックボックスは割り振り・処理の確認用（自由にON/OFF可）</span>
-                    </div>
+                    <h3 class="font-bold text-xs sm:text-sm theme-primary-text">💵 収入</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         ${incomeHtml}
                     </div>
@@ -815,9 +812,10 @@
                 <!-- 支出セクション -->
                 <div class="space-y-2">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-current/15 pb-2">
-                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🛍️ 支出（メイン口座からの固定費・臨時出費）</h3>
-                        <div class="flex gap-2 w-full sm:w-auto">
-                            <input type="text" id="new-expense-raw-name" placeholder="例：病院代..." class="flex-grow sm:flex-initial theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold shadow-inner">
+                        <h3 class="font-bold text-xs sm:text-sm theme-primary-text">🛍️ 支出</h3>
+                        <div class="flex gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+                            <input type="text" id="new-expense-raw-name" placeholder="項目名（例：病院代）" class="flex-grow sm:w-36 bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold shadow-inner">
+                            <input type="text" id="new-expense-init-amount" placeholder="金額（例：3500）" onfocus="unformatInput(this)" onblur="formatInput(this)" class="w-28 bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-right shadow-inner">
                             <button onclick="addExpenseCategory()" class="theme-primary-bg text-xs px-3.5 py-2 rounded-xl font-bold shadow-md cursor-pointer whitespace-nowrap">＋ 項目追加</button>
                         </div>
                     </div>
