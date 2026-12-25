@@ -141,7 +141,7 @@
                     </div>
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <label class="text-[11px] font-bold opacity-80 whitespace-nowrap">予測期間</label>
-                        <input type="number" id="forecast-years" min="0" max="73" value="2"
+                        <input type="number" id="forecast-years" min="0" max="73" value="0"
                             oninput="renderHomeSimulation(true)"
                             class="w-16 bg-white text-slate-900 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-right focus:outline-none shadow-inner">
                         <span class="text-xs font-bold opacity-80">年</span>
@@ -192,14 +192,14 @@
                     </div>
                 </div>
 
-                <!-- 将来推移グラフ (表示中エリア連動Y軸＋ズーム切替＋年月リストジャンプ＋計算根拠) -->
+                <!-- 将来推移グラフ (表示中エリア連動Y軸＋表示切替＋年月リストジャンプ＋計算根拠) -->
                 <div class="theme-card-sm p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="font-bold text-xs sm:text-sm theme-primary-text">📈 貯金推移グラフ</h3>
                         <span id="home-graph-range-badge" class="text-[11px] font-bold opacity-75"></span>
                     </div>
 
-                    <!-- 年月リスト選択＆ズーム切替 -->
+                    <!-- 年月リスト選択＆表示切替 -->
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <label for="graph-jump-select" class="text-[10px] font-bold opacity-75 whitespace-nowrap">年月選択:</label>
@@ -207,10 +207,10 @@
                             <button onclick="jumpGraphToMonthIndex(0)" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer whitespace-nowrap">現在へ</button>
                         </div>
                         <div class="flex items-center gap-1">
-                            <span class="text-[10px] font-bold opacity-70 mr-0.5">拡大:</span>
-                            <button id="zoom-btn-detail" onclick="setGraphZoom('detail')" class="px-2 py-1 rounded-lg text-[10px] font-bold theme-primary-bg cursor-pointer">ギザギザ</button>
+                            <span class="text-[10px] font-bold opacity-70 mr-0.5">表示:</span>
+                            <button id="zoom-btn-detail" onclick="setGraphZoom('detail')" class="px-2 py-1 rounded-lg text-[10px] font-bold theme-primary-bg cursor-pointer">拡大</button>
                             <button id="zoom-btn-mid" onclick="setGraphZoom('mid')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">標準</button>
-                            <button id="zoom-btn-wide" onclick="setGraphZoom('wide')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">俯瞰</button>
+                            <button id="zoom-btn-wide" onclick="setGraphZoom('wide')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 hover:bg-slate-300 cursor-pointer">全体</button>
                         </div>
                     </div>
 
@@ -462,7 +462,7 @@
         let currentThemeId = 1;
         let currentEditingIndex = 0;
         let activeTabId = 'dashboard';
-        let hasUnsavedChanges = false;
+        let savedMonthSnapshot = '';
         let lastDateKey = '';
 
         // グラフ保持用
@@ -631,28 +631,65 @@
             }, 30000);
         }
 
-        function markUnsaved() {
-            hasUnsavedChanges = true;
-            const badge = document.getElementById('unsaved-badge');
-            if (badge) badge.classList.remove('hidden');
+        /* ================= UNSAVED GUARD (1項目でも変化したら保存必須) ================= */
+        function buildCurrentEditorSnapshot() {
+            const m = appData.monthly[currentEditingIndex];
+            if (!m) return '';
+            const monthField = document.getElementById('input-field-month');
+            const monthVal = monthField ? monthField.value : m.month;
+
+            const inc = {};
+            INCOME_ITEMS.forEach(item => {
+                const el = document.getElementById(`input-inc-${item.key}`);
+                inc[item.key] = el ? parseNum(el.value) : parseNum(m[item.key]);
+            });
+
+            const exp = {};
+            appData.expenseCategories.forEach(cat => {
+                const el = document.getElementById(`input-exp-${cat.id}`);
+                exp[cat.id] = el ? parseNum(el.value) : parseNum(m.expenses?.[cat.id]);
+            });
+
+            const checked = {};
+            INCOME_ITEMS.forEach(item => {
+                const key = `inc_${item.key}`;
+                checked[key] = Boolean(m.checkedItems?.[key]);
+            });
+            appData.expenseCategories.forEach(cat => {
+                const key = `exp_${cat.id}`;
+                checked[key] = Boolean(m.checkedItems?.[key]);
+            });
+
+            return JSON.stringify({ month: monthVal, inc, exp, checked });
         }
 
-        function clearUnsaved() {
-            hasUnsavedChanges = false;
+        function syncSavedSnapshot() {
+            savedMonthSnapshot = buildCurrentEditorSnapshot();
+            refreshUnsavedBadge();
+        }
+
+        function hasEditorChanges() {
+            if (activeTabId !== 'input') return false;
+            if (!savedMonthSnapshot) return false;
+            return buildCurrentEditorSnapshot() !== savedMonthSnapshot;
+        }
+
+        function refreshUnsavedBadge() {
             const badge = document.getElementById('unsaved-badge');
-            if (badge) badge.classList.add('hidden');
+            if (!badge) return;
+            badge.classList.toggle('hidden', !hasEditorChanges());
         }
 
         function blockIfUnsaved() {
-            if (activeTabId === 'input' && hasUnsavedChanges) {
-                alert('未保存の変更があります。「💾 この内容で保存する」を押してから移動してください。');
+            if (hasEditorChanges()) {
+                alert('変更内容があります。「💾 この内容で保存する」を押して保存してから次へ進んでください。');
                 return true;
             }
             return false;
         }
 
         window.addEventListener('beforeunload', function(e) {
-            if (activeTabId === 'input' && hasUnsavedChanges) {
+            if (hasEditorChanges()) {
                 e.preventDefault();
                 e.returnValue = '';
             }
@@ -787,7 +824,7 @@
                                     <button onclick="reeditCustomIcon('${target.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-200 text-slate-800 cursor-pointer">
                                         再編集
                                     </button>
-                                    <button onclick="resetCustomIcon('${target.key}')" class="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/15 text-rose-600 cursor-pointer">
+                                    <button onclick="resetCustomIcon('${target.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/15 text-rose-600 cursor-pointer">
                                         戻す
                                     </button>
                                 ` : ''}
@@ -1174,6 +1211,8 @@
             });
             if (tabId === 'dashboard') {
                 renderHomeSimulation(false);
+            } else if (tabId === 'input') {
+                renderMonthEditor();
             } else if (tabId === 'events') {
                 renderEventsTab();
             } else if (tabId === 'theme') {
@@ -1609,7 +1648,6 @@
                 return;
             }
             currentEditingIndex = nextIdx;
-            clearUnsaved();
             renderMonthEditor();
         }
 
@@ -1640,7 +1678,6 @@
             });
             currentEditingIndex = appData.monthly.length - 1;
             saveStorage();
-            clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
         }
@@ -1655,7 +1692,6 @@
             appData.monthly.splice(currentEditingIndex, 1);
             currentEditingIndex = Math.max(0, currentEditingIndex - 1);
             saveStorage();
-            clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
         }
@@ -1667,11 +1703,12 @@
             m.checkedItems[itemKey] = isChecked;
             const card = document.getElementById(`check-card-${itemKey}`);
             if (card) card.classList.toggle('input-checked-card', isChecked);
-            saveStorage();
+            refreshUnsavedBadge();
             updateLiveSummaryAndDiffs();
         }
 
         function addExpenseCategory() {
+            if (blockIfUnsaved()) return;
             const nameInput = document.getElementById('new-expense-raw-name');
             const amountInput = document.getElementById('new-expense-init-amount');
             const rawName = (nameInput?.value || '').trim();
@@ -1772,7 +1809,6 @@
             m.expenses = newExpenses;
 
             saveStorage();
-            clearUnsaved();
             currentEditingIndex = appData.monthly.indexOf(m);
             updateMonthSelector();
             renderMonthEditor();
@@ -1809,8 +1845,8 @@
                             </label>
                             <input type="text" id="input-inc-${item.key}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
-                                onblur="formatInput(this); updateLiveSummaryAndDiffs();"
-                                oninput="markUnsaved(); updateLiveSummaryAndDiffs();"
+                                onblur="formatInput(this); refreshUnsavedBadge(); updateLiveSummaryAndDiffs();"
+                                oninput="refreshUnsavedBadge(); updateLiveSummaryAndDiffs();"
                                 class="w-24 bg-white text-slate-900 border border-slate-300 rounded-lg px-2 py-1.5 text-right text-[11px] font-bold focus:outline-none shadow-inner shrink-0">
                         </div>
                         <div class="text-right" id="diff-inc-${item.key}">${diffHtml}</div>
@@ -1832,8 +1868,8 @@
                             </label>
                             <input type="text" id="input-exp-${cat.id}" value="${formatNum(val)}"
                                 onfocus="unformatInput(this)"
-                                onblur="formatInput(this); updateLiveSummaryAndDiffs();"
-                                oninput="markUnsaved(); updateLiveSummaryAndDiffs();"
+                                onblur="formatInput(this); refreshUnsavedBadge(); updateLiveSummaryAndDiffs();"
+                                oninput="refreshUnsavedBadge(); updateLiveSummaryAndDiffs();"
                                 class="w-24 bg-white text-slate-900 border border-slate-300 rounded-lg px-2 py-1.5 text-right text-[11px] font-bold focus:outline-none shadow-inner shrink-0">
                         </div>
                         <div class="text-right" id="diff-exp-${cat.id}">${diffHtml}</div>
@@ -1845,7 +1881,7 @@
                 <div class="theme-card-sm p-3.5 rounded-2xl flex flex-col sm:flex-row justify-between items-stretch sm:items-end gap-3 border shadow-sm">
                     <div class="flex-grow max-w-md">
                         <label class="block text-[11px] font-bold opacity-80 mb-1">年月</label>
-                        <select id="input-field-month" onchange="markUnsaved();" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer truncate">
+                        <select id="input-field-month" onchange="refreshUnsavedBadge();" class="w-full theme-card-sm border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer truncate">
                             ${generateMonthOptions(m.month)}
                         </select>
                     </div>
@@ -1898,6 +1934,7 @@
                     </button>
                 </div>
             `;
+            syncSavedSnapshot();
         }
 
         window.onload = function() {
@@ -1908,7 +1945,6 @@
             initColorPickupUI();
             loadStorage();
             applyCustomIconsToUI();
-            clearUnsaved();
             updateMonthSelector();
             renderMonthEditor();
             renderEventsTab();
