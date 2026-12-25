@@ -127,14 +127,27 @@
                             手入力の現在残高をスタートに、過去の「毎月入力」平均値・6/12月ボーナス・予定支出で推移を予測します。
                         </p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
                         <label class="text-[11px] font-bold opacity-80 whitespace-nowrap">予測期間</label>
-                        <select id="forecast-horizon" onchange="renderHomeSimulation()" class="theme-card-sm rounded-xl px-3 py-2 text-xs font-bold cursor-pointer focus:outline-none">
-                            <option value="12">1年先（12ヶ月）</option>
-                            <option value="24" selected>2年先（24ヶ月）</option>
-                            <option value="36">3年先（36ヶ月）</option>
-                            <option value="60">5年先（60ヶ月）</option>
+                        <input type="number" id="forecast-years" min="0" max="100" value="2"
+                            oninput="renderHomeSimulation()"
+                            class="w-16 bg-white text-slate-900 border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-bold text-right focus:outline-none shadow-inner">
+                        <span class="text-xs font-bold opacity-80">年</span>
+                        <select id="forecast-months" onchange="renderHomeSimulation()" class="theme-card-sm rounded-xl px-2.5 py-1.5 text-xs font-bold cursor-pointer focus:outline-none">
+                            <option value="0" selected>0</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                            <option value="11">11</option>
                         </select>
+                        <span class="text-xs font-bold opacity-80">カ月後</span>
                     </div>
                 </div>
 
@@ -176,9 +189,6 @@
                     <div class="w-full overflow-x-auto custom-scrollbar">
                         <div id="home-projection-chart" class="min-w-[540px]"></div>
                     </div>
-                    <p class="text-[10px] opacity-70 font-medium">
-                        ※ ボーナスは毎年6月・12月に凌大30万円＋陽奈30万円（合計60万円）を反映。予定タブの支出は該当月に差し引かれます。
-                    </p>
                 </div>
             </div>
         </div>
@@ -800,7 +810,10 @@
                     : '増減があったタイミングで手入力してください';
             }
 
-            const horizon = Number(document.getElementById('forecast-horizon')?.value || 24);
+            const yearsRaw = parseNum(document.getElementById('forecast-years')?.value);
+            const years = Math.max(0, Math.floor(yearsRaw));
+            const months = Math.min(11, Math.max(0, parseNum(document.getElementById('forecast-months')?.value)));
+            const horizon = years * 12 + months;
             const baseYM = getCurrentYM();
 
             const { avg: avgMonthlySaving, count: sampleCount } = getAverageMonthlySaving(baseYM);
@@ -938,9 +951,7 @@
 
         function calcTotals(rec) {
             if (!rec) return { totalInc: 0, totalExp: 0, checkedExp: 0, saving: 0 };
-            // 収入合計（表示用）
             const totalInc = parseNum(rec.rIncome) + parseNum(rec.hIncome) + parseNum(rec.rBonus) + parseNum(rec.hBonus) + parseNum(rec.extraInc);
-            // 貯金見込みはボーナス・臨時収入を除外（凌大収入 + 陽奈収入 - チェック済支出）
             const coreInc = parseNum(rec.rIncome) + parseNum(rec.hIncome);
             let totalExp = 0;
             let checkedExp = 0;
