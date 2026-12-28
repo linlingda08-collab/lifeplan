@@ -147,7 +147,7 @@
                             <option value="9">9</option>
                             <option value="10">10</option>
                             <option value="11">11</option>
-                            <option value="12" selected>12</option>
+                            <option value="12">12</option>
                         </select>
                         <span class="text-xs font-bold opacity-80">月</span>
                     </div>
@@ -182,6 +182,35 @@
                     </div>
                 </div>
 
+                <!-- 貯金目標ライン（マイルストーン・折りたたみ枠） -->
+                <div class="theme-card-sm p-4 rounded-2xl border shadow-sm space-y-3">
+                    <button type="button" onclick="toggleGoalsPanel()" class="w-full flex items-center justify-between gap-2 cursor-pointer text-left">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-bold text-xs sm:text-sm theme-primary-text">🎯 貯金目標ライン</span>
+                            <span id="goals-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">0件</span>
+                        </div>
+                        <span id="goals-toggle-arrow" class="text-xs font-bold opacity-75">▼ 開く</span>
+                    </button>
+                    <div id="goals-panel-body" class="hidden space-y-3 pt-2 border-t border-current/15">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                            <div class="sm:col-span-6">
+                                <label class="block text-[10px] font-bold opacity-80 mb-1">目標名</label>
+                                <input type="text" id="goal-title-input" placeholder="例：住宅頭金、老後資金" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold shadow-inner">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[10px] font-bold opacity-80 mb-1">目標金額</label>
+                                <input type="text" id="goal-amount-input" placeholder="例：5000000" onfocus="unformatInput(this)" onblur="formatInput(this)" class="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-right shadow-inner">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <button type="button" onclick="addGoal()" class="w-full theme-primary-bg px-3 py-1.5 rounded-xl text-xs font-bold shadow-md cursor-pointer whitespace-nowrap">
+                                    ＋ 追加
+                                </button>
+                            </div>
+                        </div>
+                        <div id="goals-list-container" class="space-y-2"></div>
+                    </div>
+                </div>
+
                 <!-- 将来推移グラフ (表示中エリア連動Y軸＋表示切替＋年月リストジャンプ＋計算根拠) -->
                 <div class="theme-card-sm p-4 sm:p-5 rounded-2xl border shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -213,6 +242,7 @@
                     <div class="flex flex-wrap items-center gap-4 text-[10px] font-bold opacity-80">
                         <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600"></span>予定支出</span>
                         <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-600"></span>ボーナス（6・12月）</span>
+                        <span class="flex items-center gap-1"><span class="inline-block w-4 border-t-2 border-dashed border-violet-600"></span>目標ライン</span>
                         <span class="flex items-center gap-1"><span class="inline-block w-4 border-t-2 border-dashed border-current"></span>予測期間</span>
                     </div>
 
@@ -421,12 +451,12 @@
             { id: 50, name: "海とヒトデの配色", colors: ["#FFE1D7", "#012C70", "#0259DE", "#FF6647"] }
         ];
 
+        // 臨時収入欄を削除
         const INCOME_ITEMS = [
             { key: 'rIncome', label: '凌大収入', badgeClass: '' },
             { key: 'hIncome', label: '陽奈収入', badgeClass: '' },
             { key: 'rBonus', label: '🎁 凌大ボーナス', badgeClass: 'bg-amber-500/15' },
-            { key: 'hBonus', label: '🎁 陽奈ボーナス', badgeClass: 'bg-amber-500/15' },
-            { key: 'extraInc', label: '✨ 臨時収入', badgeClass: 'bg-amber-500/15' }
+            { key: 'hBonus', label: '🎁 陽奈ボーナス', badgeClass: 'bg-amber-500/15' }
         ];
 
         const DEFAULT_EXPENSE_CATEGORIES = [
@@ -486,6 +516,7 @@
             homeBalance: 0,
             homeBalanceUpdatedAt: '',
             events: [],
+            goals: [],
             customIcons: {},
             customIconScales: {},
             expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
@@ -497,7 +528,6 @@
                     hIncome: 170000,
                     rBonus: 0,
                     hBonus: 0,
-                    extraInc: 0,
                     expenses: {
                         food: 35000, rTrans: 10000, hTrans: 15000, house: 75000,
                         goods: 15000, utility: 20000, rLoan: 10000, pon: 3000,
@@ -592,19 +622,23 @@
             return opts;
         }
 
+        // デフォルトの予測時期を「翌月」に設定
         function initForecastYearSelect() {
             const sel = document.getElementById('forecast-year');
-            if (!sel) return;
-            const baseY = new Date().getFullYear();
-            const startY = Math.max(2027, baseY);
+            const mSel = document.getElementById('forecast-month');
+            if (!sel || !mSel) return;
+
+            const nextYM = addMonthsYM(getCurrentYM(), 1);
+            const [nextY, nextM] = nextYM.split('-').map(Number);
+            const startY = Math.max(2027, nextY);
             const endY = startY + (AGE_TARGET - AGE_CURRENT);
+
             let opts = '';
             for (let y = startY; y <= endY; y++) {
-                opts += `<option value="${y}" ${y === startY ? 'selected' : ''}>${y}</option>`;
+                opts += `<option value="${y}" ${y === nextY ? 'selected' : ''}>${y}</option>`;
             }
             sel.innerHTML = opts;
-            const mSel = document.getElementById('forecast-month');
-            if (mSel) mSel.value = String(new Date().getMonth() + 1);
+            mSel.value = String(nextM);
         }
 
         function formatDiffBadge(diff, invertColor = false) {
@@ -1151,6 +1185,7 @@
                         appData.homeBalance = parseNum(parsed.homeBalance);
                         appData.homeBalanceUpdatedAt = parsed.homeBalanceUpdatedAt || '';
                         appData.events = Array.isArray(parsed.events) ? parsed.events : [];
+                        appData.goals = Array.isArray(parsed.goals) ? parsed.goals : [];
                         appData.customIcons = (parsed.customIcons && typeof parsed.customIcons === 'object') ? parsed.customIcons : {};
                         appData.customIconScales = (parsed.customIconScales && typeof parsed.customIconScales === 'object') ? parsed.customIconScales : {};
                         if (Array.isArray(parsed.expenseCategories) && parsed.expenseCategories.length > 0) {
@@ -1174,7 +1209,7 @@
             }
             if (!appData.monthly || appData.monthly.length === 0) {
                 appData.monthly = [{
-                    month: '2027-01', type: '想定', rIncome: 210000, hIncome: 170000, rBonus: 0, hBonus: 0, extraInc: 0,
+                    month: '2027-01', type: '想定', rIncome: 210000, hIncome: 170000, rBonus: 0, hBonus: 0,
                     expenses: {}, memo: ''
                 }];
             }
@@ -1215,6 +1250,82 @@
             } else if (tabId === 'theme') {
                 renderCustomIconsSettings();
             }
+        }
+
+        /* ================= GOALS (貯金目標ライン・マイルストーン) ================= */
+        function toggleGoalsPanel() {
+            const body = document.getElementById('goals-panel-body');
+            const arrow = document.getElementById('goals-toggle-arrow');
+            if (!body || !arrow) return;
+            const isHidden = body.classList.toggle('hidden');
+            arrow.textContent = isHidden ? '▼ 開く' : '▲ 閉じる';
+        }
+
+        function addGoal() {
+            const title = (document.getElementById('goal-title-input')?.value || '').trim();
+            const amount = parseNum(document.getElementById('goal-amount-input')?.value);
+            if (!title || amount <= 0) {
+                alert('目標名と目標金額を入力してください。');
+                return;
+            }
+            if (!Array.isArray(appData.goals)) appData.goals = [];
+            appData.goals.push({
+                id: 'goal_' + Date.now(),
+                title,
+                amount
+            });
+            document.getElementById('goal-title-input').value = '';
+            document.getElementById('goal-amount-input').value = '';
+            saveStorage();
+            renderHomeSimulation(false);
+        }
+
+        function deleteGoal(id) {
+            appData.goals = (appData.goals || []).filter(g => g.id !== id);
+            saveStorage();
+            renderHomeSimulation(false);
+        }
+
+        function renderGoalsList(points) {
+            const badge = document.getElementById('goals-count-badge');
+            const listEl = document.getElementById('goals-list-container');
+            const goals = Array.isArray(appData.goals) ? appData.goals : [];
+
+            if (badge) badge.textContent = `${goals.length}件`;
+            if (!listEl) return;
+
+            if (goals.length === 0) {
+                listEl.innerHTML = `<p class="text-[11px] opacity-65 text-center py-1">目標ラインはまだありません。</p>`;
+                return;
+            }
+
+            listEl.innerHTML = goals.map(g => {
+                const targetAmt = parseNum(g.amount);
+                const reachPoint = (points || []).find(p => p.value >= targetAmt);
+                let statusHtml = '';
+                if (reachPoint) {
+                    const [y, m] = reachPoint.ym.split('-');
+                    if (reachPoint.idx === 0) {
+                        statusHtml = `<span class="text-[10px] font-bold text-emerald-600">✓ 現在達成済み</span>`;
+                    } else {
+                        statusHtml = `<span class="text-[10px] font-bold text-violet-600">到達予定: ${y}年${Number(m)}月（${reachPoint.age}歳）</span>`;
+                    }
+                } else {
+                    statusHtml = `<span class="text-[10px] font-bold opacity-60">到達予定: 100歳時点未到達</span>`;
+                }
+                return `
+                    <div class="p-2.5 rounded-xl bg-white/80 border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">${g.title}</div>
+                            <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                                <span class="text-[11px] font-extrabold theme-deep-text">¥${targetAmt.toLocaleString()}</span>
+                                ${statusHtml}
+                            </div>
+                        </div>
+                        <button type="button" onclick="deleteGoal('${g.id}')" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer shrink-0">削除</button>
+                    </div>
+                `;
+            }).join('');
         }
 
         /* ================= EVENTS (PLANNED EXPENSES) ================= */
@@ -1292,7 +1403,7 @@
             return (appData.events || []).filter(ev => ev.month === ymStr);
         }
 
-        /* ================= HOME SIMULATION (暦指定＋2028/6以降ボーナス直近4回平均) ================= */
+        /* ================= HOME SIMULATION (暦指定＋2028/6以降ボーナス直近4回平均＋目標ライン) ================= */
         function saveHomeBalance() {
             const input = document.getElementById('home-current-balance-input');
             if (!input) return;
@@ -1442,9 +1553,11 @@
             }
 
             const baseYM = getCurrentYM();
-            const targetY = parseNum(document.getElementById('forecast-year')?.value) || new Date().getFullYear();
-            const targetM = parseNum(document.getElementById('forecast-month')?.value) || (new Date().getMonth() + 1);
-            const targetYM = `${targetY}-${String(targetM).padStart(2, '0')}`;
+            const nextYM = addMonthsYM(baseYM, 1);
+            const [ny, nm] = nextYM.split('-').map(Number);
+
+            const targetY = parseNum(document.getElementById('forecast-year')?.value) || ny;
+            const targetM = parseNum(document.getElementById('forecast-month')?.value) || nm;
 
             const [by, bm] = baseYM.split('-').map(Number);
             const diffMonths = (targetY - by) * 12 + (targetM - bm);
@@ -1501,6 +1614,7 @@
             }
             lastGraphPoints = points;
             populateGraphJumpSelect(points, targetIndex);
+            renderGoalsList(points);
 
             const targetPoint = points[targetIndex];
             const lastPoint = points[points.length - 1];
@@ -1583,6 +1697,22 @@
                 zeroLineHtml = `<line x1="0" y1="${zy}" x2="${width}" y2="${zy}" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="6 4" />`;
             }
 
+            // 貯金目標ライン（横の点線）
+            let goalLinesHtml = '';
+            const goals = Array.isArray(appData.goals) ? appData.goals : [];
+            goals.forEach(g => {
+                const amt = parseNum(g.amount);
+                if (amt >= minV && amt <= maxV) {
+                    const gy = getY(amt);
+                    const labelX = Math.max(8, viewStart + 8);
+                    const labelText = `🎯 ${g.title} ¥${(amt / 10000).toFixed(0)}万`;
+                    goalLinesHtml += `
+                        <line x1="0" y1="${gy}" x2="${width}" y2="${gy}" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="6 4" />
+                        <text x="${labelX}" y="${gy - 5}" font-size="9.5" fill="#6d28d9" font-weight="700">${labelText}</text>
+                    `;
+                }
+            });
+
             const labelStep = graphZoomMode === 'detail' ? 3 : (graphZoomMode === 'mid' ? 6 : 12);
             let xLabelsHtml = '';
             let eventDotsHtml = '';
@@ -1628,6 +1758,7 @@
                     </defs>
                     ${gridHtml}
                     ${zeroLineHtml}
+                    ${goalLinesHtml}
                     <polygon points="${areaCoords}" fill="url(#projAreaGrad)" />
                     <polyline fill="none" stroke="var(--app-c2)" stroke-width="2.8" stroke-linejoin="miter" points="${lineCoords}" />
                     ${eventDotsHtml}
@@ -1652,7 +1783,7 @@
             }
         }
 
-        /* ================= MONTHLY INPUT (自動計算・チェックボックス廃止) ================= */
+        /* ================= MONTHLY INPUT (自動計算・チェックボックス廃止・臨時収入廃止) ================= */
         function getPrevMonthRecord(currentMonthStr) {
             const [y, m] = currentMonthStr.split('-').map(Number);
             let prevY = y, prevM = m - 1;
@@ -1663,7 +1794,7 @@
 
         function calcTotals(rec) {
             if (!rec) return { totalInc: 0, totalExp: 0, saving: 0 };
-            const totalInc = parseNum(rec.rIncome) + parseNum(rec.hIncome) + parseNum(rec.rBonus) + parseNum(rec.hBonus) + parseNum(rec.extraInc);
+            const totalInc = parseNum(rec.rIncome) + parseNum(rec.hIncome) + parseNum(rec.rBonus) + parseNum(rec.hBonus);
             const coreInc = parseNum(rec.rIncome) + parseNum(rec.hIncome);
             let totalExp = 0;
             appData.expenseCategories.forEach(cat => {
@@ -1711,7 +1842,6 @@
                 hIncome: last ? parseNum(last.hIncome) : 170000,
                 rBonus: 0,
                 hBonus: 0,
-                extraInc: 0,
                 expenses: newExpenses,
                 memo: ''
             });
@@ -1922,7 +2052,7 @@
 
                 <div class="space-y-2">
                     <h3 class="font-bold text-xs sm:text-sm theme-primary-text">💵 収入</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                         ${incomeHtml}
                     </div>
                 </div>
